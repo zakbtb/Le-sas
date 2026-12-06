@@ -48,7 +48,7 @@ export async function charger(uid: string): Promise<Tout | null> {
   const ventesRayon: L = {}
   vRayon.forEach((v) => { (ventesRayon[v.date] = ventesRayon[v.date] || {})[v.rayon] = num(v.montant) })
   const relevesO: L = {}
-  releves.forEach((r) => { relevesO[r.date] = { ca: num(r.ca), clients: num(r.clients) } })
+  releves.forEach((r) => { relevesO[r.date] = { ca: num(r.ca), clients: num(r.clients), _par: r.modifie_par || r.cree_par } })
   const semaine: L = {}
   pEquipe.forEach((p) => { semaine[p.id] = {} })
   pCreneaux.forEach((c) => { if (semaine[c.personne_id]) semaine[c.personne_id][c.jour] = c.code })
@@ -63,11 +63,12 @@ export async function charger(uid: string): Promise<Tout | null> {
     taches: pTaches.filter((t) => t.semaine_id === w.id).map((t) => [t.id, t.texte]),
   }))
   const fait: L = {}
-  sCoches.forEach((c) => { fait[c.jour + '|' + c.tache_id] = true })
+  const faitPar: L = {}
+  sCoches.forEach((c) => { fait[c.jour + '|' + c.tache_id] = true; faitPar[c.jour + '|' + c.tache_id] = c.cree_par })
   const sT = (t: L) => ({ id: t.id, t: t.texte, qui: t.qui, _a: t.ancien_id })
 
   const etat: L = {
-    taches: taches.map((t) => ({ id: t.id, t: t.texte, type: t.type, esp: t.espace, imp: t.importance, fait: t.fait, date: t.date, faitLe: d(t.fait_le), ...(t.outil ? { outil: t.outil } : {}), assigne: t.assigne_a })),
+    taches: taches.map((t) => ({ id: t.id, t: t.texte, type: t.type, esp: t.espace, imp: t.importance, fait: t.fait, date: t.date, faitLe: d(t.fait_le), ...(t.outil ? { outil: t.outil } : {}), assigne: t.assigne_a, _par: t.modifie_par || t.cree_par })),
     boites: boites.map((b) => ({ id: b.id, nom: b.nom, cat: b.cat, tel: b.tel, statut: b.statut, contact: b.contact, nb: b.nb, note: b.note, rappel: d(b.rappel), der: d(b.der) })),
     atelier: { fixe: regl('atelier.fixe', 0), pct: regl('atelier.pct', 0), primes: primes.map((p) => ({ id: p.id, nom: p.nom, prime: num(p.prime) })), parRep, jours: {} },
     marche: {
@@ -75,12 +76,12 @@ export async function charger(uid: string): Promise<Tout | null> {
       produits: produits.map((p) => ({ id: p.id, nom: p.nom, rayon: p.rayon, four: p.four_nom, pa: num(p.pa), pv: num(p.pv), stock: num(p.stock), u: p.u })),
       courses: courses.map((c) => ({ id: c.id, t: c.texte, fait: c.fait })),
       ventes: ventesRayon,
-      factures: factures.map((f) => ({ id: f.id, four: f.four_nom, num: f.num, date: d(f.date), montant: num(f.montant), paye: f.paye, note: f.note })),
+      factures: factures.map((f) => ({ id: f.id, four: f.four_nom, num: f.num, date: d(f.date), montant: num(f.montant), paye: f.paye, note: f.note, _par: f.cree_par })),
     },
     martin: { releves: relevesO, plan: faitPlan('martin') },
     location: {
       flotte: vehicules.map((v) => ({ id: v.id, nom: v.nom, cat: v.cat, detail: v.detail, prix: v.prix, etat: v.etat, note: v.note })),
-      resas: resas.map((r) => ({ id: r.id, veh: r.veh_nom, client: r.client, debut: d(r.debut), fin: d(r.fin), montant: num(r.montant), paye: r.paye })),
+      resas: resas.map((r) => ({ id: r.id, veh: r.veh_nom, client: r.client, debut: d(r.debut), fin: d(r.fin), montant: num(r.montant), paye: r.paye, _par: r.cree_par })),
     },
     prev: prevO,
     vendeur: {
@@ -89,11 +90,11 @@ export async function charger(uid: string): Promise<Tout | null> {
       rachats: rachats.map((r) => ({ id: r.id, date: r.date, modele: r.modele, qui: r.qui, prix: num(r.prix), plafond: num(r.plafond), statut: r.statut, revente: num(r.revente), dateVente: d(r.date_vente), _v: r.vendeur_id })),
     },
     cap: { fait: faitPlan('cap') },
-    clients: clients.map((c) => ({ id: c.id, client: c.client, tel: c.tel, appareil: c.appareil, demande: c.demande, afaire: c.afaire, echeance: d(c.echeance), statut: c.statut, prix: c.prix, notes: c.notes, recu: c.recu })),
-    colis: colis.map((c) => ({ id: c.id, nom: c.nom, tel: c.tel, statut: c.statut, note: c.note, date: c.date })),
+    clients: clients.map((c) => ({ id: c.id, client: c.client, tel: c.tel, appareil: c.appareil, demande: c.demande, afaire: c.afaire, echeance: d(c.echeance), statut: c.statut, prix: c.prix, notes: c.notes, recu: c.recu, _par: c.cree_par })),
+    colis: colis.map((c) => ({ id: c.id, nom: c.nom, tel: c.tel, statut: c.statut, note: c.note, date: c.date, _par: c.cree_par })),
     planning: { equipe: pEquipe.map((p) => ({ id: p.id, nom: p.nom, poste: p.poste, note: p.note })), semaine },
     stagiaires: {
-      fait,
+      fait, _par: faitPar,
       routine: sTaches.filter((t) => !t.jour).map(sT),
       jours: sJours.map((j) => ({ d: j.jour, titre: j.titre, taches: sTaches.filter((t) => t.jour === j.jour).map(sT) })),
     },

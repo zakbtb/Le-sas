@@ -64,7 +64,7 @@ rep("function pAtelier(){\n  var j=A().jours[jour],p=paie(j),bloque=!!(j&&j.vali
 # cadre : pages en plus, menus selon les droits, lecture seule
 rep("  else if(BIENTOT[vue])blocs=blocs.concat(bientot(vue));", "  else if(BIENTOT[vue])blocs=blocs.concat(bientot(vue));\n  else if(vue==='equipe')blocs.push(h('div',{class:'panel'},pEquipe()));\n  else if(vue==='journal')blocs.push(h('div',{class:'panel'},pJournal()));\n  else if(vue==='compte')blocs.push(h('div',{class:'panel'},pCompte()));")
 rep("  document.documentElement.setAttribute('data-th',MARQUES.indexOf(esp)>=0?esp:'zak');", "  if(!vueValide(vue)){vue='accueil';esp=''}\n  document.documentElement.setAttribute('data-th',MARQUES.indexOf(esp)>=0?esp:'zak');")
-rep("  blocs.forEach(function(b){app.appendChild(b)});\n}", "  blocs.forEach(function(b){app.appendChild(b)});\n  if(vue.indexOf('-')>0&&niv(vue)===1&&!ctx.patron)Array.prototype.forEach.call(app.querySelectorAll('.panel input,.panel select,.panel textarea,.panel button.btn,.panel button.x,.panel .seg button,.panel .etoiles button'),function(e){e.disabled=true});\n  ctx.rendu&&ctx.rendu(vue);\n}")
+rep("  blocs.forEach(function(b){app.appendChild(b)});\n}", "  blocs.forEach(function(b){app.appendChild(b)});\n  if(vue.indexOf('-')>0&&niv(vue)===1&&!ctx.patron)Array.prototype.forEach.call(app.querySelectorAll('.panel input,.panel select,.panel textarea,.panel button.btn,.panel button.x,.panel .seg button,.panel .etoiles button'),function(e){if(!e.closest('.libre'))e.disabled=true});\n  if(LISTE_PAGE[vue])appliqueFiltre();\n  ctx.rendu&&ctx.rendu(vue);\n}")
 rep("[h('button',{type:'button',text:'Accueil','aria-current':String(vue==='accueil'),onclick:function(){aller('accueil')}})].concat(ESPACES.map(function(e){",
     "[h('button',{type:'button',text:'Accueil','aria-current':String(vue==='accueil'),onclick:function(){aller('accueil')}})].concat(ESPACES.filter(function(e){return permis(e[0])}).map(function(e){")
 rep(".concat([h('button',{type:'button',text:'Prévisionnel','aria-current':String(vue==='previsions'),onclick:function(){aller('previsions')}})]));",
@@ -100,9 +100,29 @@ rep("placeholder:'Ce qu\\'il a vendu'", "placeholder:tout('gcs-vendeur')?'Ce qu\
 rep("  blocs.push(h('section',{class:'card'},[h('h2',{text:'Sa règle'})", "  if(tout('gcs-vendeur'))blocs.push(h('section',{class:'card'},[h('h2',{text:'Sa règle'})")
 
 # fin : pages en plus, puis ce que le moteur rend à l'application
+# période, jour de saisie, tâches partout
+rep("else if(/-taches$/.test(vue))blocs.push(h('div',{class:'panel'},pTaches(esp)));", "else if(/-taches$/.test(vue))blocs.push(h('div',{class:'panel'},enrichir(vue,pTaches(esp))));")
+rep("    blocs.push(h('div',{class:'panel'},p()));\n  }", "    blocs.push(h('div',{class:'panel'},enrichir(vue,p())));\n  }\n  blocs=blocs.concat(apresPage(vue,esp));")
+def dans(nom, a, b, n=None):
+    """remplace a par b dans le corps d'une fonction du moteur"""
+    global s
+    i = s.index("\nfunction " + nom + "("); j = s.index("\nfunction ", i + 5)
+    corps = s[i:j]
+    assert (corps.count(a) == n) if n is not None else (corps.count(a) > 0), (nom, a, corps.count(a))
+    s = s[:i] + corps.replace(a, b) + s[j:]
+for f in ('pVendeur', 'pReleve', 'pArgent'):
+    dans(f, "AUJ", "jour")
+dans('pRachats', "date:AUJ", "date:jour", 1)
+dans('pRachats', "r.dateVente=r.statut==='vendu'?AUJ:''", "r.dateVente=r.statut==='vendu'?jour:''", 1)
+dans('pColis', "date:AUJ", "date:jour", 1)
+dans('pClients', "recu:AUJ", "recu:jour", 1)
+dans('pVendeur', "text:'Marge ramenée aujourd\\'hui'", "text:jour===AUJ?'Marge ramenée aujourd\\'hui':'Marge ramenée le '+jm(jour)", 1)
+dans('pVendeur', "'Aucune vente notée aujourd\\'hui.'", "(jour===AUJ?'Aucune vente notée aujourd\\'hui.':'Aucune vente notée ce jour-là.')", 1)
+dans('pArgent', "text:'Aujourd\\'hui, par rayon (€)'", "text:(jour===AUJ?'Aujourd\\'hui':'Le '+jm(jour))+', par rayon (€)'", 1)
+dans('pReleve', "'Note les chiffres de ce soir à la fermeture.'", "(jour===AUJ?'Note les chiffres de ce soir à la fermeture.':'Aucun chiffre noté pour le '+jm(jour)+'.')", 1)
 fin = "\nrendre();\ntry{var y=+sessionStorage.getItem(CLE+'-y');if(y){sessionStorage.removeItem(CLE+'-y');window.scrollTo(0,y)}}catch(e){}\n})();"
 assert s.rstrip().endswith(fin.strip()), s[-200:]
-s = s.rstrip()[:-len(fin.strip())] + "\n" + open(extra, encoding='utf-8').read() + "\nrendre();\nreturn {rendre:rendre,remplacer:function(e,g){etat=e;GRAINE=g;rendre()},enSaisie:enSaisie,statut:statut,vue:function(){return vue}};\n}\n"
+s = s.rstrip()[:-len(fin.strip())] + "\n" + open(extra, encoding='utf-8').read() + open(extra.replace('extra.js', 'periode.js'), encoding='utf-8').read() + "\nrendre();\nreturn {rendre:rendre,remplacer:function(e,g){etat=e;GRAINE=g;rendre()},enSaisie:enSaisie,statut:statut,vue:function(){return vue}};\n}\n"
 open(out + '/moteur.js', 'w', encoding='utf-8').write("/* Généré par scripts/porter.py à partir de l'ancien sas. Ne pas modifier à la main. */\n/* eslint-disable */\n// @ts-nocheck\n" + s)
 open(out + '/logos.js', 'w', encoding='utf-8').write("/* Logos repris de l'ancien sas. */\nexport const LOGOS = " + json.dumps(open(logos, encoding='utf-8').read(), ensure_ascii=False) + ";\n")
 print('moteur', len(s))

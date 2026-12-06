@@ -1,0 +1,63 @@
+// Test : saisie à une autre date, choix de période, bilan, export, recherche.
+import { createRequire } from 'node:module'
+import { createClient } from '@supabase/supabase-js'
+const { chromium } = createRequire(import.meta.url)('playwright')
+const [pe, pm, ve, vm] = process.argv.slice(2)
+const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_KEY, { auth: { persistSession: false } })
+await sb.auth.signInWithPassword({ email: pe, password: pm })
+let ok = 0, ko = 0
+const verif = (n, c, d = '') => { c ? ok++ : ko++; console.log((c ? '  ✔ ' : '  ✘ ') + n + (c ? '' : ' → ' + d)) }
+const b = await chromium.launch({ proxy: { server: process.env.https_proxy, bypass: 'localhost,127.0.0.1' } })
+const ouvre = async (email, mdp) => { const c = await b.newContext({ viewport: { width: 820, height: 1180 }, acceptDownloads: true }); const p = await c.newPage(); p.on('pageerror', (e) => { ko++; console.log('  ✘ erreur page : ' + e.message) })
+  await p.goto('http://localhost:3210/'); await p.fill('input[type=email]', email); await p.fill('input[type=password]', mdp); await p.click('button[type=submit]'); await p.waitForSelector('.bandeau'); return p }
+const va = async (p, v) => { await p.evaluate((x) => { location.hash = x }, v); await p.waitForTimeout(600) }
+const j = (n) => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
+
+console.log('Vendeur : saisie pour hier')
+const v = await ouvre(ve, vm); await va(v, 'gcs-vendeur')
+await v.click('button[aria-label="Jour d\'avant"]'); await v.waitForTimeout(300)
+verif('la page prévient qu\'on saisit pour un autre jour', await v.locator('.card.per.autre').count() === 1)
+await v.fill('input[placeholder="Ce que tu as vendu"]', 'Essai période ZZZ'); await v.click('button:has-text("Noter")'); await v.waitForTimeout(2500)
+let { data: l } = await sb.from('ventes').select('id, date, marge, cree_par, vendeur_id').eq('quoi', 'Essai période ZZZ')
+verif('la vente est en base à la date d\'hier', l.length === 1 && l[0].date === j(-1), JSON.stringify(l))
+verif('elle garde qui l\'a saisie', l[0] && l[0].cree_par === l[0].vendeur_id)
+await v.click('.per .filtres button:has-text("Hier")'); await v.waitForTimeout(400)
+verif('période « Hier » : le bilan montre 36 €', (await v.locator('.bilan .stat .s-v').first().textContent()).includes('36'))
+await v.click('.per .filtres button:has-text("Aujourd\'hui")'); await v.waitForTimeout(400)
+verif('période « Aujourd\'hui » : 0 €', (await v.locator('.bilan .stat .s-v').first().textContent()).trim().startsWith('0'))
+await v.click('.per .filtres button:has-text("Du … au …")'); await v.waitForTimeout(300)
+await v.fill('input[aria-label="Du"]', j(-3)); await v.locator('input[aria-label="Du"]').dispatchEvent('change'); await v.waitForTimeout(300)
+await v.fill('input[aria-label="Au"]', j(-1)); await v.locator('input[aria-label="Au"]').dispatchEvent('change'); await v.waitForTimeout(400)
+verif('période « du … au … » sur 3 jours : 36 €, moyenne 12 €', (await v.locator('.bilan .stat .s-v').nth(0).textContent()).includes('36') && (await v.locator('.bilan .stat .s-v').nth(1).textContent()).includes('12'))
+verif('le détail liste la vente', await v.locator('.lp:has-text("Essai période ZZZ")').count() === 1)
+verif('le vendeur n\'a pas le bouton d\'export', await v.locator('button:has-text("Télécharger en Excel")').count() === 0)
+await v.locator('.cal-j.plein').first().click(); await v.waitForTimeout(400)
+verif('toucher un jour du calendrier ouvre ce jour', (await v.locator('.per .note:has-text("Chiffres")').first().textContent()).includes('1 jour'))
+
+console.log('Patron : bilan, export, recherche')
+const p = await ouvre(pe, pm); await va(p, 'gcs-vendeur')
+await p.click('.per .filtres button:has-text("7 jours")'); await p.waitForTimeout(400)
+verif('le patron voit la vente du vendeur dans son bilan', await p.locator('.lp:has-text("Essai période ZZZ")').count() === 1)
+verif('le bilan par personne nomme le vendeur', await p.locator('.card.gr:has-text("Par personne"):has-text("Vendeur (test)")').count() === 1)
+const [dl] = await Promise.all([p.waitForEvent('download'), p.click('button:has-text("Télécharger en Excel")')])
+const fs = await import('node:fs'); const csv = fs.readFileSync(await dl.path(), 'utf8')
+verif('l\'export Excel contient la ligne', csv.includes('Essai période ZZZ') && csv.includes('Vendeur (test)') && csv.split('\n')[0].includes('Date;Espace;Quoi'), csv.slice(0, 200))
+await va(p, 'accueil')
+const { data: cl } = await sb.from('clients').select('client').limit(1)
+await p.fill('input[aria-label="Chercher"]', cl[0].client.slice(0, 4)); await p.click('.cherche button'); await p.waitForTimeout(500)
+verif('la recherche de l\'accueil trouve des fiches', await p.locator('.fiche').count() > 0, 'aucune fiche')
+await p.click('button:has-text("Enlever les filtres")'); await p.waitForTimeout(300)
+await va(p, 'gcs-clients')
+const avant = await p.evaluate(() => [...document.querySelectorAll('.panel article.bo')].filter((x) => x.offsetParent).length)
+await p.fill('input[aria-label="Chercher dans cette page"]', 'zzzzqq'); await p.waitForTimeout(300)
+const apres = await p.evaluate(() => [...document.querySelectorAll('.panel article.bo')].filter((x) => x.offsetParent).length)
+verif('le filtre de page cache les fiches qui ne correspondent pas', avant > 0 && apres === 0, avant + ' → ' + apres)
+await va(p, 'gcs')
+verif('la page GCS montre toutes ses tâches', await p.locator('.titre-b:has-text("Toutes les tâches")').count() === 1 && await p.locator('.panel.libre .tache').count() >= 10)
+await va(p, 'gcs-stagiaires')
+verif('une page d\'outil montre ses tâches liées', await p.locator('.titre-b:has-text("Tâches liées")').count() === 1)
+
+await sb.from('ventes').delete().eq('quoi', 'Essai période ZZZ'); await sb.from('journal').delete().eq('table_nom', 'zzz')
+const { count } = await sb.from('ventes').select('*', { count: 'exact', head: true })
+console.log(`\nVentes restantes en base : ${count}. Résultat : ${ok} réussies, ${ko} ratées.`)
+await b.close()
