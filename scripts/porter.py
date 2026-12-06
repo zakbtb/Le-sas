@@ -121,6 +121,7 @@ dans('pVendeur', "'Aucune vente notée aujourd\\'hui.'", "(jour===AUJ?'Aucune ve
 dans('pArgent', "text:'Aujourd\\'hui, par rayon (€)'", "text:(jour===AUJ?'Aujourd\\'hui':'Le '+jm(jour))+', par rayon (€)'", 1)
 dans('pReleve', "'Note les chiffres de ce soir à la fermeture.'", "(jour===AUJ?'Note les chiffres de ce soir à la fermeture.':'Aucun chiffre noté pour le '+jm(jour)+'.')", 1)
 rep("text:'Flotte Loc Prestige 34'", "text:'Flotte Prestige Loc 34'")
+rep("function pFlotte(){", "function pFlotte0(){")
 fin = "\nrendre();\ntry{var y=+sessionStorage.getItem(CLE+'-y');if(y){sessionStorage.removeItem(CLE+'-y');window.scrollTo(0,y)}}catch(e){}\n})();"
 assert s.rstrip().endswith(fin.strip()), s[-200:]
 s = s.rstrip()[:-len(fin.strip())] + "\n" + open(extra, encoding='utf-8').read() + open(extra.replace('extra.js', 'periode.js'), encoding='utf-8').read() + "\nrendre();\nreturn {rendre:rendre,remplacer:function(e,g){etat=e;GRAINE=g;rendre()},enSaisie:enSaisie,statut:statut,vue:function(){return vue}};\n}\n"

@@ -101,3 +101,65 @@ function pCompte(){
     h('button',{class:'btn sec',type:'button',text:'Me déconnecter',onclick:function(){ctx.api.deconnexion()}})
   ];
 }
+
+/* ---------- flotte : photo et plaque de chaque véhicule ---------- */
+var photosVues={};
+function photoReduite(fichier){
+  return new Promise(function(ok,non){
+    var url=URL.createObjectURL(fichier), im=new Image();
+    im.onload=function(){
+      var r=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight));
+      var c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*r);c.height=Math.round(im.naturalHeight*r);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+      c.toBlob(function(b){b?ok(b):non(new Error('Image illisible.'))},'image/jpeg',0.84);
+    };
+    im.onerror=function(){URL.revokeObjectURL(url);non(new Error('Image illisible.'))};
+    im.src=url;
+  });
+}
+function cadrePhoto(v,ecrit){
+  var zone=h('div',{class:'vphoto'});
+  if(v.photo){
+    var img=h('img',{alt:'Photo : '+v.nom,loading:'lazy'});
+    zone.appendChild(img);
+    if(photosVues[v.photo])img.src=photosVues[v.photo];
+    else ctx.api.photoUrl(v.photo).then(function(u){photosVues[v.photo]=u;img.src=u},function(){img.remove();zone.appendChild(h('p',{class:'vvide',text:'La photo ne se charge pas.'}))});
+  } else zone.appendChild(h('p',{class:'vvide',text:'Photo à ajouter'}));
+  if(ecrit){
+    var champ=h('input',{type:'file',accept:'image/*',class:'libre','aria-label':'Photo de '+v.nom});
+    var bouton=h('label',{class:'vajout'},[champ,h('span',{text:v.photo?'Changer la photo':'Ajouter une photo'})]);
+    champ.addEventListener('change',function(){
+      var f=champ.files&&champ.files[0];if(!f)return;
+      statut('Envoi de la photo…');
+      photoReduite(f).then(function(b){return ctx.api.photoEnvoyer(v.id,b)}).then(function(chemin){
+        var ancien=v.photo;v.photo=chemin;change();if(ancien)ctx.api.photoOter(ancien);
+      },function(e){statut('Photo refusée : '+((e&&e.message)||e))});
+    });
+    zone.appendChild(bouton);
+  }
+  return zone;
+}
+function pFlotte(){
+  var F=etat.location.flotte, ecrit=niv('location-flotte')>=2, avec=F.filter(function(v){return v.photo}).length;
+  var blocs=[h('section',{class:'hero'},[h('p',{class:'lab',text:'Flotte Prestige Loc 34'}),h('p',{class:'mt',text:String(F.length)}),h('p',{class:'det',text:pl(avec,'véhicule a sa photo','véhicules ont leur photo')+' sur '+F.length+'. Seules les vraies photos des voitures vont ici.'})])];
+  var cat='';
+  F.forEach(function(v){
+    if(v.cat!==cat){cat=v.cat;blocs.push(h('h2',{class:'cat',text:cat}))}
+    var sel=selectDe(ETATS_V,v.etat,'État de '+v.nom);sel.className='in st';
+    sel.addEventListener('change',function(){v.etat=sel.value;change()});
+    var plaque=h('input',{class:'in',type:'text',value:v.plaque||'',placeholder:'Plaque : à remplir',autocapitalize:'characters','aria-label':'Plaque · '+v.nom});
+    plaque.addEventListener('change',function(){v.plaque=plaque.value.trim().toUpperCase();sauver()});
+    var note=h('textarea',{class:'in',rows:2,value:v.note||'',placeholder:'Note','aria-label':'Note · '+v.nom});
+    note.addEventListener('change',function(){v.note=note.value;sauver()});
+    blocs.push(h('article',{class:'card bo veh'+(v.etat==='Disponible'?' s-int':'')},[
+      cadrePhoto(v,ecrit),
+      h('div',{class:'bh'},[h('div',{class:'bn'},[v.nom,h('small',{text:v.detail||''})]),h('span',{class:v.prix?'pr':'pr zero0',text:v.prix||'Prix à fixer'})]),
+      h('div',{class:'g2'},[sel,plaque]),note
+    ]));
+  });
+  var nom=h('input',{class:'in',type:'text',placeholder:'Modèle'}), prix=h('input',{class:'in',type:'text',placeholder:'Prix (ex. 110 € les 24 h)'}), err=h('p',{class:'hint'});
+  blocs.push(h('form',{class:'card form',onsubmit:function(e){e.preventDefault();if(!nom.value.trim()){err.textContent='Écris le modèle.';return}
+    F.push({id:id(),nom:nom.value.trim(),cat:'Ajoutés',detail:'',prix:prix.value.trim(),etat:'À préciser',note:'',photo:'',plaque:''});change()}},
+    [h('h2',{text:'Ajouter un véhicule'}),h('label',{},['Modèle',nom]),h('label',{},['Prix',prix]),h('button',{class:'btn',type:'submit',text:'Ajouter'}),err]));
+  return blocs;
+}

@@ -80,7 +80,7 @@ export async function charger(uid: string): Promise<Tout | null> {
     },
     martin: { releves: relevesO, plan: faitPlan('martin') },
     location: {
-      flotte: vehicules.map((v) => ({ id: v.id, nom: v.nom, cat: v.cat, detail: v.detail, prix: v.prix, etat: v.etat, note: v.note })),
+      flotte: vehicules.map((v) => ({ id: v.id, nom: v.nom, cat: v.cat, detail: v.detail, prix: v.prix, etat: v.etat, note: v.note, photo: v.photo || '', plaque: v.plaque || '' })),
       resas: resas.map((r) => ({ id: r.id, veh: r.veh_nom, client: r.client, debut: d(r.debut), fin: d(r.fin), montant: num(r.montant), paye: r.paye, _par: r.cree_par })),
     },
     prev: prevO,
@@ -147,7 +147,7 @@ const TABLES: Table[] = [
   { nom: 'plan_taches', cles: ['id'], page: (r) => (r.plan === 'martin' ? 'martin-plan' : 'perso-cap'), lignes: (e) => Object.values(e._plans).map((t: any) => {
     const f = !!(t.plan === 'martin' ? e.martin.plan : e.cap.fait)[t.id]
     return { id: t.id, plan: t.plan, ancien_id: t.ancien_id, semaine_id: t.semaine_id, texte: t.texte, ordre: t.ordre, fait: f, fait_le: f ? t.fait_le || new Date().toISOString().slice(0, 10) : null } }) },
-  { nom: 'vehicules', cles: ['id'], page: 'location-flotte', lignes: (e) => e.location.flotte.map((v: L, i: number) => ({ id: v.id, nom: v.nom, cat: d(v.cat), detail: d(v.detail), prix: d(v.prix), etat: v.etat, note: d(v.note), ordre: i + 1 })) },
+  { nom: 'vehicules', cles: ['id'], page: 'location-flotte', lignes: (e) => e.location.flotte.map((v: L, i: number) => ({ id: v.id, nom: v.nom, cat: d(v.cat), detail: d(v.detail), prix: d(v.prix), etat: v.etat, note: d(v.note), photo: v.photo || '', plaque: v.plaque || '', ordre: i + 1 })) },
   { nom: 'reservations', cles: ['id'], page: 'location-resas', lignes: (e) => e.location.resas.map((r: L) => ({ id: r.id, vehicule_id: e.location.flotte.find((v: L) => v.nom === r.veh)?.id || null, veh_nom: d(r.veh), client: r.client, debut: r.debut, fin: nul(r.fin), montant: num(r.montant), paye: !!r.paye })) },
   { nom: 'previsions', cles: ['espace', 'scenario'], page: 'previsions', lignes: (e) => MARQUES.flatMap((m) => ['reel', 'cible'].map((sc) => ({ espace: m, scenario: sc, ca: num(e.prev[m][sc].ca), marge: num(e.prev[m][sc].marge), charges: num(e.prev[m][sc].charges), part: num(e.prev[m][sc].part) }))) },
 ]

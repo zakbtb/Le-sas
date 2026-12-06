@@ -95,6 +95,9 @@ export default function Sas() {
         journal: async () => { const { data, error } = await sb.from('journal').select('*').order('quand', { ascending: false }).limit(200); if (error) throw new Error(error.message); return data },
         monMotDePasse: (password: string) => ok(sb.auth.updateUser({ password })),
         deconnexion: () => sb.auth.signOut(),
+        photoUrl: async (chemin: string) => { const { data, error } = await sb.storage.from('flotte').createSignedUrl(chemin, 3600); if (error) throw new Error(error.message); return data.signedUrl },
+        photoEnvoyer: async (id: string, image: Blob) => { const chemin = id + '-' + Date.now() + '.jpg'; const { error } = await sb.storage.from('flotte').upload(chemin, image, { contentType: 'image/jpeg' }); if (error) throw new Error(error.message); return chemin },
+        photoOter: (chemin: string) => sb.storage.from('flotte').remove([chemin]),
       },
     }
     synchro.reference(t.etat)
