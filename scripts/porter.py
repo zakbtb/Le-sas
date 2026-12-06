@@ -120,9 +120,24 @@ dans('pVendeur', "text:'Marge ramenée aujourd\\'hui'", "text:jour===AUJ?'Marge 
 dans('pVendeur', "'Aucune vente notée aujourd\\'hui.'", "(jour===AUJ?'Aucune vente notée aujourd\\'hui.':'Aucune vente notée ce jour-là.')", 1)
 dans('pArgent', "text:'Aujourd\\'hui, par rayon (€)'", "text:(jour===AUJ?'Aujourd\\'hui':'Le '+jm(jour))+', par rayon (€)'", 1)
 dans('pReleve', "'Note les chiffres de ce soir à la fermeture.'", "(jour===AUJ?'Note les chiffres de ce soir à la fermeture.':'Aucun chiffre noté pour le '+jm(jour)+'.')", 1)
+rep("text:'Flotte Loc Prestige 34'", "text:'Flotte Prestige Loc 34'")
 fin = "\nrendre();\ntry{var y=+sessionStorage.getItem(CLE+'-y');if(y){sessionStorage.removeItem(CLE+'-y');window.scrollTo(0,y)}}catch(e){}\n})();"
 assert s.rstrip().endswith(fin.strip()), s[-200:]
 s = s.rstrip()[:-len(fin.strip())] + "\n" + open(extra, encoding='utf-8').read() + open(extra.replace('extra.js', 'periode.js'), encoding='utf-8').read() + "\nrendre();\nreturn {rendre:rendre,remplacer:function(e,g){etat=e;GRAINE=g;rendre()},enSaisie:enSaisie,statut:statut,vue:function(){return vue}};\n}\n"
 open(out + '/moteur.js', 'w', encoding='utf-8').write("/* Généré par scripts/porter.py à partir de l'ancien sas. Ne pas modifier à la main. */\n/* eslint-disable */\n// @ts-nocheck\n" + s)
-open(out + '/logos.js', 'w', encoding='utf-8').write("/* Logos repris de l'ancien sas. */\nexport const LOGOS = " + json.dumps(open(logos, encoding='utf-8').read(), ensure_ascii=False) + ";\n")
+# Loc Prestige devient Prestige Loc 34 : on garde le dessin d'origine et on déplace les deux mots.
+L = open(logos, encoding='utf-8').read()
+i = L.index('<div data-l="location">'); j = L.index('</svg>', i)
+bloc_loc = L[i:j]
+k = bloc_loc.index('<!--c-->')
+tete, traces = bloc_loc[:k], bloc_loc[k + 8:]
+assert 'aria-label="Loc Prestige 34"' in tete and '</defs>' in tete
+tete = tete.replace('aria-label="Loc Prestige 34"', 'aria-label="Prestige Loc 34"').replace('</defs>',
+    '<clipPath id="pl-h"><rect x="254" y="698" width="1540" height="302"/></clipPath><clipPath id="pl-l"><rect x="254" y="1000" width="500" height="200"/></clipPath>'
+    '<clipPath id="pl-p"><rect x="754" y="1000" width="1040" height="200"/></clipPath><clipPath id="pl-b"><rect x="254" y="1200" width="1540" height="138"/></clipPath>'
+    '<g id="pl-t">' + traces + '</g></defs>')
+neuf = (tete + '<use href="#pl-t" clip-path="url(#pl-h)"/><g transform="translate(-468)"><use href="#pl-t" clip-path="url(#pl-p)"/></g>'
+        '<g transform="translate(1066)"><use href="#pl-t" clip-path="url(#pl-l)"/></g><use href="#pl-t" clip-path="url(#pl-b)"/>')
+L = L[:i] + neuf + L[j:]
+open(out + '/logos.js', 'w', encoding='utf-8').write("/* Logos repris de l'ancien sas. */\nexport const LOGOS = " + json.dumps(L, ensure_ascii=False) + ";\n")
 print('moteur', len(s))

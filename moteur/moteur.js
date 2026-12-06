@@ -771,7 +771,7 @@ function espaceLocation(){
   ])];
 }
 function pFlotte(){
-  var blocs=[h('section',{class:'hero'},[h('p',{class:'lab',text:'Flotte Loc Prestige 34'}),h('p',{class:'mt',text:String(etat.location.flotte.length)}),h('p',{class:'det',text:'Prix et cautions repris de ta planche flotte. Change l\'état de chaque véhicule ici.'})])];
+  var blocs=[h('section',{class:'hero'},[h('p',{class:'lab',text:'Flotte Prestige Loc 34'}),h('p',{class:'mt',text:String(etat.location.flotte.length)}),h('p',{class:'det',text:'Prix et cautions repris de ta planche flotte. Change l\'état de chaque véhicule ici.'})])];
   var cat='';
   etat.location.flotte.forEach(function(v){
     if(v.cat!==cat){cat=v.cat;blocs.push(h('h2',{class:'cat',text:cat}))}
