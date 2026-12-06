@@ -1,0 +1,30 @@
+// Test : une coche dans l'écran arrive en base ; une saisie d'un autre appareil apparaît à l'écran sans recharger.
+import { createRequire } from 'node:module'
+const { chromium } = createRequire(import.meta.url)('playwright')
+import { createClient } from '@supabase/supabase-js'
+const [email, mdp] = process.argv.slice(2)
+const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_KEY, { auth: { persistSession: false } })
+await sb.auth.signInWithPassword({ email, password: mdp })
+const b = await chromium.launch({ proxy: { server: process.env.https_proxy, bypass: 'localhost,127.0.0.1' } })
+const p = await b.newPage({ viewport: { width: 820, height: 1180 } })
+await p.goto('http://localhost:3210/'); await p.fill('input[type=email]', email); await p.fill('input[type=password]', mdp); await p.click('button[type=submit]')
+await p.waitForSelector('.bandeau'); await p.evaluate(() => { location.hash = 'perso-taches' }); await p.waitForTimeout(800)
+const { data: t } = await sb.from('taches').select('id, texte, fait').eq('espace', 'perso').eq('fait', false).limit(1)
+const ligne = p.locator('.tache', { hasText: t[0].texte }).first()
+await ligne.locator('input[type=checkbox]').check(); await p.waitForTimeout(2500)
+let { data: a } = await sb.from('taches').select('fait, fait_le, modifie_par, modifie_le').eq('id', t[0].id).single()
+console.log('coche dans l\'écran → base :', a.fait === true ? 'OK' : 'RATÉ', JSON.stringify(a))
+await p.locator('.tache', { hasText: t[0].texte }).first().locator('input[type=checkbox]').uncheck(); await p.waitForTimeout(2500)
+;({ data: a } = await sb.from('taches').select('fait').eq('id', t[0].id).single())
+console.log('décoche → base :', a.fait === false ? 'OK' : 'RATÉ')
+// autre appareil
+const { data: n, error } = await sb.from('taches').insert({ texte: 'Essai direct ZZZ', espace: 'perso', type: 'jour' }).select().single()
+if (error) console.log(error.message)
+let vu = false; for (let i = 0; i < 16 && !vu; i++) { await p.waitForTimeout(500); vu = await p.locator('.tache', { hasText: 'Essai direct ZZZ' }).count() > 0 }
+console.log('saisie d\'un autre appareil → apparaît à l\'écran :', vu ? 'OK' : 'RATÉ')
+await p.locator('.tache', { hasText: 'Essai direct ZZZ' }).first().locator('button.x').click().catch((e) => console.log('pas de bouton', e.message.slice(0, 80))); await p.waitForTimeout(2500)
+const { data: r } = await sb.from('taches').select('id').eq('id', n.id)
+console.log('suppression dans l\'écran → base :', r.length === 0 ? 'OK' : 'RATÉ')
+if (r.length) await sb.from('taches').delete().eq('id', n.id)
+const { count } = await sb.from('taches').select('*', { count: 'exact', head: true }); console.log('tâches en base :', count)
+await b.close()
