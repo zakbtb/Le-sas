@@ -50,9 +50,9 @@ export const SOURCES: Source[] = [
   { cle: 'martin_stock', espace: 'martin', page: 'Stock', quoi: 'articles, quantité en stock, seuil d\'alerte', table: 'articles', filtre: { espace: 'martin' }, secours: ['articles_lecture', { p_espace: 'martin' }], colonnes: ['nom', 'famille', 'four_nom', 'pa', 'pv', 'stock', 'seuil', 'rangement', 'u'] },
 ]
 
-// Un numéro ou une adresse mail écrits dans une note ne partent pas non plus.
+// Un numéro, une adresse mail ou un code de déverrouillage écrits dans une note ne partent pas non plus.
 const masque = (v: unknown): unknown => typeof v === 'string'
-  ? v.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[mail masqué]').replace(/(?:\+?\d[\s.-]?){9,14}\d/g, '[numéro masqué]')
+  ? v.replace(/\b(code|mdp|mot de passe|pin|schéma|schema)\b\s*:?\s*[\w*#-]+/gi, '[code masqué]').replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[mail masqué]').replace(/(?:\+?\d[\s.-]?){9,14}\d/g, '[numéro masqué]')
   : v
 
 type Ligne = Record<string, unknown>
