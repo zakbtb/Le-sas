@@ -404,7 +404,7 @@ button.stat.choisi{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)
 .fete-b b{font-size:34px;font-weight:800;font-family:var(--f-titre)}
 .fete-b span{font-size:20px;font-weight:800;color:#FFD23F}
 .fete-b strong{font-size:22px;color:#3EE6A8}
-.fete.haut .fete-b{padding:26px 34px}
+.fete.niv .fete-b{padding:26px 34px}
 .fete .conf{position:absolute;top:-14px;width:10px;height:16px;border-radius:3px;animation:fete-tombe 1.6s cubic-bezier(.3,.6,.5,1) both}
 @keyframes fete-pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes fete-tombe{from{transform:translate(0,0) rotate(0)}to{transform:translate(var(--dx),105vh) rotate(var(--r))}}
@@ -414,3 +414,72 @@ button.stat.choisi{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)
 @keyframes jeu-halo{from{transform:translate(0,0) scale(1)}to{transform:translate(-12%,10%) scale(1.2)}}
 @media (prefers-reduced-motion:reduce){.card.jeu::before,.jeu-n,.jg i::after,.jeu-s,.jeu-st,.badge.ok,.fete-b,.fete .conf{animation:none}.jg i{transition:none}}
 .tache>label{min-width:min(100%,300px)}
+
+/* Menus : onglets de l'espace, bouton menu, menu complet, barre du bas, colonne sur grand écran */
+.haut .b-menu{margin-left:auto;font-size:22px}
+.bandeau{scrollbar-width:none;scroll-behavior:smooth}.bandeau::-webkit-scrollbar{display:none}
+.bandeau.sous-b button{padding:8px 14px;font-size:14px;border:1px solid color-mix(in srgb,var(--accent-t) 35%,transparent)}
+.bandeau.sous-b{margin-top:-6px}
+#menu{position:fixed;inset:0;z-index:900;background:rgba(5,5,12,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;justify-content:flex-end;animation:m-fond .2s both}
+.m-boite{width:min(430px,100%);height:100%;overflow-y:auto;overscroll-behavior:contain;background:color-mix(in srgb,var(--fond2,#0B0B10) 92%,transparent);padding:calc(14px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));display:grid;gap:12px;align-content:start;animation:m-entre .28s cubic-bezier(.2,.8,.2,1) both;box-shadow:-20px 0 60px rgba(0,0,0,.5)}
+.m-haut{display:flex;align-items:center;justify-content:space-between}
+.m-titre{margin:0;font-family:var(--f-titre);font-weight:800;font-size:26px}
+.m-liste{display:grid;gap:10px}
+.m-g{display:grid;gap:4px;background:rgba(255,255,255,.05);border-radius:18px;padding:8px}
+.m-t{margin:4px 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--doux);font-weight:800}
+.m-l{display:block;width:100%;text-align:left;background:transparent;border:0;color:inherit;font:inherit;padding:11px 12px;border-radius:12px;min-height:44px;cursor:pointer}
+.m-l.m-e{font-weight:800;font-size:18px;color:var(--accent-t)}
+.m-l:hover{background:rgba(255,255,255,.08)}
+.m-l[aria-current=true]{background:var(--accent);color:var(--sur);font-weight:800}
+.m-l:focus-visible,#barre-bas button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+html.menu-on{overflow:hidden}
+#barre-bas{position:fixed;left:0;right:0;bottom:0;z-index:800;display:grid;grid-template-columns:repeat(4,1fr);padding:6px max(8px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-right));background:rgba(12,12,20,.78);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border-top:1px solid rgba(255,255,255,.12)}
+#barre-bas button{background:transparent;border:0;color:var(--doux,#bbb);font:inherit;font-size:12px;display:grid;justify-items:center;gap:1px;padding:6px 2px;min-height:48px;border-radius:14px;cursor:pointer}
+#barre-bas button i{font-style:normal;font-size:22px;line-height:1}
+#barre-bas button[aria-current=true]{color:#fff;background:rgba(255,255,255,.12);font-weight:800}
+#barre-bas button:disabled{opacity:.35}
+html.sas-on #app{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#cote{display:none}
+@keyframes m-fond{from{opacity:0}to{opacity:1}}
+@keyframes m-entre{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+@media (min-width:1100px){
+  #cote{display:grid;gap:10px;align-content:start;position:fixed;left:0;top:0;bottom:0;width:264px;overflow-y:auto;padding:22px 14px;background:rgba(12,12,20,.55);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-right:1px solid rgba(255,255,255,.1);z-index:700}
+  html.sas-on body{padding-left:264px}
+  #barre-bas,.bandeau.princ,.haut .b-menu{display:none}
+  html.sas-on #app{padding-bottom:70px}
+}
+@media (min-width:1500px){#app{max-width:1280px}.panel{max-width:860px}}
+@media (prefers-reduced-motion:reduce){#menu,.m-boite{animation:none}.bandeau{scroll-behavior:auto}}
+
+/* Tous les écrans : rien ne dépasse, du petit téléphone au grand écran */
+#app,.panel,.cadre,.deux .col{grid-template-columns:minmax(0,1fr)}
+#app>*,.panel>*,.cadre>*,.card>*,.hero>*,.deux>*,.grille>*,.g2>*,.ligne>*{min-width:0}
+.in,select.in,textarea.in{max-width:100%;min-width:0;box-sizing:border-box}
+select.in{width:100%;text-overflow:ellipsis}
+.sas,.card h2,.bn,.mo,.t-nom,.t-tx,.hero .det,.hero .lab,.m-l,.tache label span{overflow-wrap:anywhere}
+.hero .mt{font-size:clamp(38px,15vw,68px);overflow-wrap:anywhere}
+.hero .mt.long{font-size:clamp(26px,9vw,44px)}
+.t-ch{font-size:clamp(28px,10vw,54px)}
+img,svg,video,canvas{max-width:100%}
+.g-table{width:100%}
+.pv{min-width:0}.pv>*{min-width:0}
+@media (max-width:430px){
+  #app{padding-left:12px;padding-right:12px}
+  .card,.hero{padding-left:14px;padding-right:14px}
+  .pv{gap:6px;font-size:14px}.pv .in{padding-left:8px;padding-right:8px;font-size:15px}.pv-h{font-size:12px}
+  .jeu-n{width:60px;height:60px}.jeu-n b{width:46px;height:46px;font-size:24px}
+  .jeu-p b{font-size:28px}
+  .g2{grid-template-columns:minmax(0,1fr)}
+  .sas{font-size:clamp(22px,7.5vw,30px)}
+  .haut{gap:8px}.retour{width:44px;height:44px}
+  .ligne{flex-wrap:wrap}
+}
+@media (max-width:350px){
+  body{font-size:16px}
+  .jeu-g{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .badges{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bh-l{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px}
+}
+@media (min-width:700px) and (max-width:1099px){#app{max-width:900px}.panel{max-width:760px}}
+@media (orientation:landscape) and (max-height:480px){#barre-bas button{min-height:40px;padding:2px}#barre-bas button i{font-size:18px}.hero .mt{font-size:40px}}

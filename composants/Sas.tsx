@@ -105,7 +105,7 @@ export default function Sas() {
     const canal = sb.channel('sas').on('postgres_changes', { event: '*', schema: 'public' }, () => { clearTimeout(minuteur); minuteur = setTimeout(() => recharger(), 600) }).subscribe()
     const retour = () => { if (document.visibilityState === 'visible') recharger() }
     document.addEventListener('visibilitychange', retour)
-    function arreter() { arrete = true; clearTimeout(minuteur); sb.removeChannel(canal); document.removeEventListener('visibilitychange', retour) }
+    function arreter() { arrete = true; ['menu', 'barre-bas', 'cote', 'fete'].forEach((i) => document.getElementById(i)?.remove()); document.documentElement.classList.remove('sas-on', 'menu-on'); clearTimeout(minuteur); sb.removeChannel(canal); document.removeEventListener('visibilitychange', retour) }
     vivant.current = { arreter }
   }
 

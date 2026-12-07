@@ -64,7 +64,7 @@ function fete(avant,t){
   var lignes=[h('b',{text:'+'+gain+' points'})];
   if(nb(t.gain)>0)lignes.push(h('span',{text:'+'+eur(nb(t.gain))+(ctx.patron?' pour toi':' pour la boutique')}));
   if(n1>n0)lignes.push(h('strong',{text:'Niveau '+(n1+1)+' : '+nomNiveau(n1)+' !'}));
-  var boite=h('div',{id:'fete',class:'fete'+(n1>n0?' haut':''),role:'status'},[h('div',{class:'fete-b'},lignes)]);
+  var boite=h('div',{id:'fete',class:'fete'+(n1>n0?' niv':''),role:'status'},[h('div',{class:'fete-b'},lignes)]);
   if(!calme()){
     var coul=['var(--accent)','var(--accent-t)','#FFD23F','#FF5D73','#3EE6A8','#fff'];
     for(var i=0;i<(n1>n0?60:28);i++){
