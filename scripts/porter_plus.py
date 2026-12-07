@@ -18,3 +18,11 @@ rep("h('ul',{class:'offre'},['Demande la personne qui gère les téléphones de 
     "h('ul',{class:'offre'},offreGcs().map(")
 rep("blocs.push(h('div',{class:'regles'},[h('p',{},[h('b',{text:'Retour garantie : '}),'refait sans prime.']),h('p',{},[h('b',{text:'Non réparé : '}),'pas de prime.']),h('p',{},[h('b',{text:'Barème : '}),'proposition de départ, pas encore validée avec le réparateur.'])]));",
     "blocs.push(blocRegles());")
+
+# Page Agents (patron seulement)
+rep("  if(v==='equipe'||v==='journal')return ctx.patron;", "  if(v==='equipe'||v==='journal'||v==='agents')return ctx.patron;")
+rep("function vueValide0(v){return v==='equipe'||", "function vueValide0(v){return v==='agents'||v==='equipe'||")
+rep("  else if(vue==='journal')blocs.push(h('div',{class:'panel'},pJournal()));", "  else if(vue==='journal')blocs.push(h('div',{class:'panel'},pJournal()));\n  else if(vue==='agents')blocs.push(h('div',{class:'panel'},pAgents()));")
+rep("['journal','Journal'],['compte',ctx.profil.nom]]", "['journal','Journal'],['agents','Agents'],['compte',ctx.profil.nom]]")
+rep("if(esp==='equipe'||esp==='journal'||esp==='compte'){", "if(esp==='equipe'||esp==='journal'||esp==='compte'||esp==='agents'){")
+rep("{equipe:'Équipe et droits',journal:'Journal',compte:'Mon compte'}[esp]", "{equipe:'Équipe et droits',journal:'Journal',compte:'Mon compte',agents:'Agents'}[esp]")

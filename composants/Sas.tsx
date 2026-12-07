@@ -93,6 +93,14 @@ export default function Sas() {
         majProfil: (id: string, champs: any) => ok(sb.from('profils').update(champs).eq('id', id)),
         droit: (profil_id: string, page_id: string, niveau: number, portee: string) => ok(sb.from('droits').upsert({ profil_id, page_id, niveau, portee })),
         journal: async () => { const { data, error } = await sb.from('journal').select('*').order('quand', { ascending: false }).limit(200); if (error) throw new Error(error.message); return data },
+        agents: async () => {
+          const depuis = new Date(Date.now() - 31 * 864e5).toISOString().slice(0, 10)
+          const [g, r, j] = await Promise.all([sb.from('agents_general').select('*').eq('id', 1).maybeSingle(), sb.from('agents_reglages').select('*'), sb.from('agents_journal').select('*').gte('jour', depuis).order('cree_le', { ascending: false }).limit(1000)])
+          const e = g.error || r.error || j.error; if (e) throw new Error(e.message)
+          return { general: g.data, reglages: r.data || [], journal: j.data || [] }
+        },
+        agentsGeneral: (champs: any) => ok(sb.from('agents_general').update(champs).eq('id', 1)),
+        agentActif: (agent: string, espace: string, actif: boolean) => ok(sb.from('agents_reglages').update({ actif }).eq('agent', agent).eq('espace', espace)),
         monMotDePasse: (password: string) => ok(sb.auth.updateUser({ password })),
         deconnexion: () => sb.auth.signOut(),
         monEmail: (email: string) => equipe({ action: 'email', email }),

@@ -521,3 +521,11 @@ textarea.in{width:100%;resize:vertical;min-height:96px;line-height:1.4}
 video.scan{width:100%;max-height:46vh;border-radius:16px;background:#000;object-fit:cover}
 .in:disabled{opacity:.6}
 @media (max-width:350px){.hor{grid-template-columns:minmax(0,1fr)}}
+/* Agents */
+.inters{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px}
+.inter{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--trait);color:#fff;border-radius:16px;padding:12px 14px;min-height:64px;font-size:14px;border:2px solid transparent}
+.inter b{font-size:17px;font-weight:800}
+.inter[aria-pressed=true]{background:var(--accent);color:var(--sur)}
+.inter[aria-pressed=false] b{opacity:.75}
+.lab2{font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.8;margin:6px 4px 0}
+.btn.danger{background:#fff;color:#B00020}
