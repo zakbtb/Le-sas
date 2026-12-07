@@ -96,7 +96,7 @@ export async function charger(uid: string): Promise<Tout | null> {
     cap: { fait: faitPlan('cap') },
     clients: clients.map((c) => ({ id: c.id, client: c.client, tel: c.tel, appareil: c.appareil, demande: c.demande, afaire: c.afaire, echeance: d(c.echeance), statut: c.statut, prix: c.prix, notes: c.notes, recu: c.recu, _par: c.cree_par })),
     colis: colis.map((c) => ({ id: c.id, nom: c.nom, tel: c.tel, statut: c.statut, note: c.note, date: c.date, _par: c.cree_par })),
-    planning: { equipe: pEquipe.map((p) => ({ id: p.id, nom: p.nom, poste: p.poste, note: p.note })), semaine },
+    planning: { equipe: pEquipe.map((p) => ({ id: p.id, nom: p.nom, poste: p.poste, note: p.note, profil: p.profil_id || null })), semaine },
     stagiaires: {
       fait, _par: faitPar,
       routine: sTaches.filter((t) => !t.jour).map(sT),
@@ -145,7 +145,7 @@ const TABLES: Table[] = [
   { nom: 'factures', cles: ['id'], page: 'marche-achats', lignes: (e) => e.marche.factures.map((f: L) => ({ id: f.id, fournisseur_id: e.marche.fours.find((x: L) => x.nom === f.four)?.id || null, four_nom: f.four || 'Autre', num: d(f.num), date: nul(f.date), montant: num(f.montant), paye: !!f.paye, note: d(f.note) })) },
   { nom: 'courses', cles: ['id'], page: 'marche-achats', lignes: (e) => e.marche.courses.map((c: L) => ({ id: c.id, texte: c.t, fait: !!c.fait })) },
   { nom: 'ventes_rayon', cles: ['date', 'rayon'], page: 'marche-argent', lignes: (e) => { const r: L[] = []; Object.keys(e.marche.ventes).forEach((k) => Object.keys(e.marche.ventes[k]).forEach((ray) => r.push({ date: k, rayon: ray, montant: num(e.marche.ventes[k][ray]) }))); return r } },
-  { nom: 'planning_equipe', cles: ['id'], page: 'marche-planning', lignes: (e) => e.planning.equipe.map((p: L, i: number) => ({ id: p.id, nom: p.nom, poste: p.poste, note: d(p.note), ordre: i + 1 })) },
+  { nom: 'planning_equipe', cles: ['id'], page: 'marche-planning', lignes: (e) => e.planning.equipe.map((p: L, i: number) => ({ id: p.id, nom: p.nom, poste: p.poste, note: d(p.note), profil_id: p.profil || null, ordre: i + 1 })) },
   { nom: 'planning_creneaux', cles: ['personne_id', 'jour'], page: 'marche-planning', lignes: (e) => { const r: L[] = []; e.planning.equipe.forEach((p: L) => { const s = e.planning.semaine[p.id] || {}; Object.keys(s).forEach((j) => { if (s[j]) r.push({ personne_id: p.id, jour: +j, code: s[j] }) }) }); return r } },
   { nom: 'releves', cles: ['date'], page: 'martin-releve', lignes: (e) => Object.keys(e.martin.releves).map((k) => ({ date: k, ca: num(e.martin.releves[k].ca), clients: num(e.martin.releves[k].clients) })) },
   { nom: 'plan_taches', cles: ['id'], page: (r) => (r.plan === 'martin' ? 'martin-plan' : 'perso-cap'), lignes: (e) => Object.values(e._plans).map((t: any) => {
