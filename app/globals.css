@@ -483,3 +483,5 @@ img,svg,video,canvas{max-width:100%}
 }
 @media (min-width:700px) and (max-width:1099px){#app{max-width:900px}.panel{max-width:760px}}
 @media (orientation:landscape) and (max-height:480px){#barre-bas button{min-height:40px;padding:2px}#barre-bas button i{font-size:18px}.hero .mt{font-size:40px}}
+.pv-h,.pl small,.pl span{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:430px){.pv{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)}.pv-h{font-size:11px;white-space:nowrap}}
