@@ -2586,7 +2586,7 @@ function pJarvis(){
     (m.taches||[]).forEach(function(t){
       var peut=tout(pageTache(t.espace,'jour'));
       kids.push(h('div',{class:'jv-a'},[h('p',{text:'Tâche préparée pour '+SOCS[t.espace]+' : « '+t.texte+' »'}),
-        t.faite?h('p',{class:'note2',text:'Tâche créée.'}):peut?h('button',{class:'btn',type:'button',text:'Créer cette tâche',onclick:function(){etat.taches.push({id:id(),t:t.texte,type:t.espace==='gcs'?'jour':'tache',esp:t.espace,imp:'normal',fait:false,date:AUJ,faitLe:''});t.faite=true;change()}}):h('p',{class:'note2',text:'Tu n\'as pas le droit de créer une tâche ici. Montre-la au gérant.'})]))});
+        t.faite?h('p',{class:'note2',text:'Tâche créée.'}):peut?h('button',{class:'btn',type:'button',text:'Créer cette tâche',onclick:function(){etat.taches.push({id:id(),t:t.texte,type:t.espace==='gcs'?'jour':'tache',esp:t.espace,imp:2,fait:false,date:AUJ,faitLe:''});t.faite=true;change()}}):h('p',{class:'note2',text:'Tu n\'as pas le droit de créer une tâche ici. Montre-la au gérant.'})]))});
     fil.appendChild(h('div',{class:'jv-b'},kids));
   });
   if(jvAttend)fil.appendChild(h('p',{class:'load',text:'Jarvis lit le sas…'}));
