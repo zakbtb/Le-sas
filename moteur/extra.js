@@ -139,10 +139,15 @@ function cadrePhoto(v,ecrit){
   }
   return zone;
 }
+var locEsp='location';
+function LOC(){var g=etat[locEsp==='perso'?'garage':'location'];if(!g){g=etat.garage={flotte:[],resas:[]}}return g}
+function tuileGarage(){var g=etat.garage||{flotte:[],resas:[]};return tuile({vers:'perso-vehicules',cls:'vive',nom:'Mes véhicules',chiffre:String(g.flotte.length),texte:pl(g.flotte.filter(function(v){return v.etat==='Disponible'}).length,'véhicule disponible','véhicules disponibles')})}
+function pMesVehicules(){return pFlotte().concat(pResas().slice(1))}
 function pFlotte(){
-  var F=etat.location.flotte, ecrit=niv('location-flotte')>=2, avec=F.filter(function(v){return v.photo}).length;
-  var blocs=[h('section',{class:'hero'},[h('p',{class:'lab',text:'Flotte Prestige Loc 34'}),h('p',{class:'mt',text:String(F.length)}),h('p',{class:'det',text:pl(avec,'véhicule a sa photo','véhicules ont leur photo')+' sur '+F.length+'. Seules les vraies photos des voitures vont ici.'})])];
-  var cat='';
+  var perso=locEsp==='perso', page=perso?'perso-vehicules':'location-flotte';
+  var F=LOC().flotte, ecrit=niv(page)>=2, avec=F.filter(function(v){return v.photo}).length;
+  var blocs=[h('section',{class:'hero'},[h('p',{class:'lab',text:perso?'Mes véhicules':'Flotte Prestige Loc 34'}),h('p',{class:'mt',text:String(F.length)}),h('p',{class:'det',text:pl(avec,'véhicule a sa photo','véhicules ont leur photo')+' sur '+F.length+'. '+(perso?'Ils sont à toi : à part de Prestige Loc 34 pour le moment.':'Seules les vraies photos des voitures vont ici.')})])];
+  var cat=perso?'Mes véhicules':'';
   F.forEach(function(v){
     if(v.cat!==cat){cat=v.cat;blocs.push(h('h2',{class:'cat',text:cat}))}
     var sel=selectDe(ETATS_V,v.etat,'État de '+v.nom);sel.className='in st';
@@ -159,7 +164,7 @@ function pFlotte(){
   });
   var nom=h('input',{class:'in',type:'text',placeholder:'Modèle'}), prix=h('input',{class:'in',type:'text',placeholder:'Prix (ex. 110 € les 24 h)'}), err=h('p',{class:'hint'});
   blocs.push(h('form',{class:'card form',onsubmit:function(e){e.preventDefault();if(!nom.value.trim()){err.textContent='Écris le modèle.';return}
-    F.push({id:id(),nom:nom.value.trim(),cat:'Ajoutés',detail:'',prix:prix.value.trim(),etat:'À préciser',note:'',photo:'',plaque:''});change()}},
+    F.push({id:id(),nom:nom.value.trim(),cat:perso?'Mes véhicules':'Ajoutés',detail:'',prix:prix.value.trim(),etat:'À préciser',note:'',photo:'',plaque:''});change()}},
     [h('h2',{text:'Ajouter un véhicule'}),h('label',{},['Modèle',nom]),h('label',{},['Prix',prix]),h('button',{class:'btn',type:'submit',text:'Ajouter'}),err]));
   return blocs;
 }

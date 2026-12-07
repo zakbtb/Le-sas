@@ -122,9 +122,18 @@ dans('pArgent', "text:'Aujourd\\'hui, par rayon (€)'", "text:(jour===AUJ?'Aujo
 dans('pReleve', "'Note les chiffres de ce soir à la fermeture.'", "(jour===AUJ?'Note les chiffres de ce soir à la fermeture.':'Aucun chiffre noté pour le '+jm(jour)+'.')", 1)
 rep("text:'Flotte Loc Prestige 34'", "text:'Flotte Prestige Loc 34'")
 rep("function pFlotte(){", "function pFlotte0(){")
+# Mes véhicules passent dans l'espace Perso : même page, autre liste.
+rep("v==='perso-cap'||", "v==='perso-cap'||v==='perso-vehicules'||")
+rep("'location-flotte':pFlotte,", "'location-flotte':pFlotte,'perso-vehicules':pMesVehicules,")
+rep("'perso-cap':'Cap 31 décembre',", "'perso-cap':'Cap 31 décembre','perso-vehicules':'Mes véhicules',")
+rep("function rendre(){\n  var blocs=[];", "function rendre(){\n  var blocs=[];locEsp=vue==='perso-vehicules'?'perso':'location';")
+rep("[tuileTaches('perso'),", "[tuileTaches('perso'),tuileGarage(),")
+rep("['perso',/\\bcap\\b|plan/,'perso-cap'],", "['perso',/m[ée]gane|20 m|utilitaire|v[ée]hicule/,'perso-vehicules'],['perso',/\\bcap\\b|plan/,'perso-cap'],")
 fin = "\nrendre();\ntry{var y=+sessionStorage.getItem(CLE+'-y');if(y){sessionStorage.removeItem(CLE+'-y');window.scrollTo(0,y)}}catch(e){}\n})();"
 assert s.rstrip().endswith(fin.strip()), s[-200:]
 s = s.rstrip()[:-len(fin.strip())] + "\n" + open(extra, encoding='utf-8').read() + open(extra.replace('extra.js', 'periode.js'), encoding='utf-8').read() + "\nrendre();\nreturn {rendre:rendre,remplacer:function(e,g){etat=e;GRAINE=g;rendre()},enSaisie:enSaisie,statut:statut,vue:function(){return vue}};\n}\n"
+import re as _re
+s = _re.sub(r"etat\.location(?=\.(?:flotte|resas)\b)", "LOC()", s)
 open(out + '/moteur.js', 'w', encoding='utf-8').write("/* Généré par scripts/porter.py à partir de l'ancien sas. Ne pas modifier à la main. */\n/* eslint-disable */\n// @ts-nocheck\n" + s)
 # Loc Prestige devient Prestige Loc 34 : on garde le dessin d'origine et on déplace les deux mots.
 L = open(logos, encoding='utf-8').read()

@@ -52,7 +52,7 @@ var AUJ=cle(new Date());
 var jour=AUJ;
 var vue='accueil';
 function vueValide(v){return permis(v)&&vueValide0(v)}
-function vueValide0(v){return v==='equipe'||v==='journal'||v==='compte'||v==='accueil'||v==='previsions'||v==='perso-cap'||v==='marche-planning'||/^gcs-(vendeur|rachats|clients|colis|stagiaires)$/.test(v)||/^(gcs|marche|martin|location|perso)$/.test(v)||/^gcs-(jour|fond|appels|stats|stock|atelier)$/.test(v)||/^marche-(fours|produits|achats|argent|boutique)$/.test(v)||/^martin-(releve|plan)$/.test(v)||/^location-(flotte|resas)$/.test(v)||/^(marche|martin|location|perso)-taches$/.test(v)}
+function vueValide0(v){return v==='equipe'||v==='journal'||v==='compte'||v==='accueil'||v==='previsions'||v==='perso-cap'||v==='perso-vehicules'||v==='marche-planning'||/^gcs-(vendeur|rachats|clients|colis|stagiaires)$/.test(v)||/^(gcs|marche|martin|location|perso)$/.test(v)||/^gcs-(jour|fond|appels|stats|stock|atelier)$/.test(v)||/^marche-(fours|produits|achats|argent|boutique)$/.test(v)||/^martin-(releve|plan)$/.test(v)||/^location-(flotte|resas)$/.test(v)||/^(marche|martin|location|perso)-taches$/.test(v)}
 try{
   var hv=(location.hash||'').slice(1), sv=sessionStorage.getItem(CLE+'-vue');
   if(vueValide(hv))vue=hv;else if(sv&&vueValide(sv))vue=sv;
@@ -123,7 +123,7 @@ function lib(s){for(var i=0;i<STATUTS.length;i++)if(STATUTS[i][0]===s)return STA
 
 /* ---------- cadre ---------- */
 function rendre(){
-  var blocs=[];
+  var blocs=[];locEsp=vue==='perso-vehicules'?'perso':'location';
   var esp=vue==='accueil'?'':vue.split('-')[0];
   if(!vueValide(vue)){vue='accueil';esp=''}
   document.documentElement.setAttribute('data-th',MARQUES.indexOf(esp)>=0?esp:'zak');
@@ -141,7 +141,7 @@ function rendre(){
   else if(vue==='compte')blocs.push(h('div',{class:'panel'},pCompte()));
   else if(/-taches$/.test(vue))blocs.push(h('div',{class:'panel'},enrichir(vue,pTaches(esp))));
   else{
-    var p={'gcs-jour':pJour,'gcs-fond':pFond,'gcs-appels':pAppels,'gcs-stats':pStats,'gcs-stock':pStock,'gcs-atelier':pAtelier,'marche-fours':pFours,'marche-produits':pProduits,'marche-achats':pAchats,'marche-argent':pArgent,'marche-boutique':pBoutique,'martin-releve':pReleve,'martin-plan':pPlanMartin,'location-flotte':pFlotte,'location-resas':pResas,'gcs-vendeur':pVendeur,'gcs-rachats':pRachats,'perso-cap':pCap,'gcs-clients':pClients,'gcs-colis':pColis,'gcs-stagiaires':pStagiaires,'marche-planning':pPlanning}[vue];
+    var p={'gcs-jour':pJour,'gcs-fond':pFond,'gcs-appels':pAppels,'gcs-stats':pStats,'gcs-stock':pStock,'gcs-atelier':pAtelier,'marche-fours':pFours,'marche-produits':pProduits,'marche-achats':pAchats,'marche-argent':pArgent,'marche-boutique':pBoutique,'martin-releve':pReleve,'martin-plan':pPlanMartin,'location-flotte':pFlotte,'perso-vehicules':pMesVehicules,'location-resas':pResas,'gcs-vendeur':pVendeur,'gcs-rachats':pRachats,'perso-cap':pCap,'gcs-clients':pClients,'gcs-colis':pColis,'gcs-stagiaires':pStagiaires,'marche-planning':pPlanning}[vue];
     blocs.push(h('div',{class:'panel'},enrichir(vue,p())));
   }
   blocs=blocs.concat(apresPage(vue,esp));
@@ -206,7 +206,7 @@ function accueil(){
   return [h('div',{class:'deux'},[h('div',{class:'col'},[ajoutTache('gcs',null,'Une tâche à ne pas oublier',true),prio]),g]),h('div',{class:'deux bas'},[permis('previsions')?cartePrev():null,courbe('Tâches terminées par jour, 14 jours',tachesFaites14())])];
 }
 function tuileTaches(esp){var o=ouvertes(esp).length;return tuile({vers:esp+'-taches',nom:'Tâches',chiffre:String(o),texte:importantes(esp)?importantes(esp)+(importantes(esp)>1?' importantes':' importante'):(o>1?'tâches à faire':'tâche à faire')})}
-function espacePerso(){return [h('div',{class:'grille'},[tuileTaches('perso'),tuile({vers:'perso-cap',cls:'vive',nom:'Cap 31 décembre',chiffre:capFait()+' / '+capTotal(),barre:Math.round(100*capFait()/capTotal()),texte:'tâches du plan cochées'})])].concat(bientot('perso'))}
+function espacePerso(){return [h('div',{class:'grille'},[tuileTaches('perso'),tuileGarage(),tuile({vers:'perso-cap',cls:'vive',nom:'Cap 31 décembre',chiffre:capFait()+' / '+capTotal(),barre:Math.round(100*capFait()/capTotal()),texte:'tâches du plan cochées'})])].concat(bientot('perso'))}
 function pTaches(esp){
   var it=etat.taches.filter(function(t){return t.esp===esp&&(!t.fait||t.faitLe===AUJ)}), o=ouvertes(esp).length;
   return [
@@ -245,7 +245,7 @@ function espaceGcs(){
 
 /* ---------- tâches ---------- */
 function trier(a){return a.slice().sort(function(x,y){return (x.fait-y.fait)||(y.imp-x.imp)||String(x.date).localeCompare(String(y.date))})}
-var OUTILS={'gcs-stagiaires':'Stagiaires','gcs-clients':'Clients','gcs-colis':'Colis','marche-planning':'Planning','gcs-jour':'Aujourd\'hui','gcs-appels':'Appels','gcs-atelier':'Atelier','gcs-vendeur':'Vendeur','gcs-rachats':'Rachats','gcs-stats':'Stats','gcs-stock':'Stock','marche-fours':'Fournisseurs','marche-produits':'Produits','marche-achats':'Achats','marche-argent':'Argent','martin-releve':'Relevé du soir','martin-plan':'Les six semaines','location-flotte':'Flotte','location-resas':'Réservations','perso-cap':'Cap 31 décembre','previsions':'Prévisionnel'};
+var OUTILS={'gcs-stagiaires':'Stagiaires','gcs-clients':'Clients','gcs-colis':'Colis','marche-planning':'Planning','gcs-jour':'Aujourd\'hui','gcs-appels':'Appels','gcs-atelier':'Atelier','gcs-vendeur':'Vendeur','gcs-rachats':'Rachats','gcs-stats':'Stats','gcs-stock':'Stock','marche-fours':'Fournisseurs','marche-produits':'Produits','marche-achats':'Achats','marche-argent':'Argent','martin-releve':'Relevé du soir','martin-plan':'Les six semaines','location-flotte':'Flotte','location-resas':'Réservations','perso-cap':'Cap 31 décembre','perso-vehicules':'Mes véhicules','previsions':'Prévisionnel'};
 var REGLES=[
   ['gcs',/stagiaire|moussa|samy|catalogue/,'gcs-stagiaires'],
   ['gcs',/colis/,'gcs-colis'],
@@ -267,7 +267,7 @@ var REGLES=[
   ['location',/partage|investisseur|part\b|rapporte/,'previsions'],
   ['location',/r[ée]servation|whatsapp|client|louer|location du/,'location-resas'],
   ['location',/clio|20 m|photo|v[ée]hicule|flotte|van|golf|prix/,'location-flotte'],
-  ['perso',/\bcap\b|plan/,'perso-cap'],
+  ['perso',/m[ée]gane|20 m|utilitaire|v[ée]hicule/,'perso-vehicules'],['perso',/\bcap\b|plan/,'perso-cap'],
   [null,/pr[ée]visionnel|rapporte|rentab|hypoth[èe]se/,'previsions']
 ];
 function outilPour(t){
@@ -759,21 +759,21 @@ function pPlanMartin(){
 
 /* ---------- Location ---------- */
 var ETATS_V=['Disponible','Louée','Pas confirmée','À préciser'];
-function resasAVenir(){return etat.location.resas.filter(function(r){return (r.fin||r.debut)>=AUJ}).length}
-function caLocMois(){var m=AUJ.slice(0,7);return etat.location.resas.filter(function(r){return String(r.debut).slice(0,7)===m}).reduce(function(a,r){return a+nb(r.montant)},0)}
+function resasAVenir(){return LOC().resas.filter(function(r){return (r.fin||r.debut)>=AUJ}).length}
+function caLocMois(){var m=AUJ.slice(0,7);return LOC().resas.filter(function(r){return String(r.debut).slice(0,7)===m}).reduce(function(a,r){return a+nb(r.montant)},0)}
 function espaceLocation(){
-  var dispo=etat.location.flotte.filter(function(v){return v.etat==='Disponible'}).length;
+  var dispo=LOC().flotte.filter(function(v){return v.etat==='Disponible'}).length;
   return [h('div',{class:'grille'},[
-    tuile({vers:'location-flotte',cls:'vive',nom:'Flotte',chiffre:String(etat.location.flotte.length),texte:pl(dispo,'véhicule disponible','véhicules disponibles')}),
+    tuile({vers:'location-flotte',cls:'vive',nom:'Flotte',chiffre:String(LOC().flotte.length),texte:pl(dispo,'véhicule disponible','véhicules disponibles')}),
     tuile({vers:'location-resas',nom:'Réservations',chiffre:String(resasAVenir()),texte:'à venir · '+eur(caLocMois())+' ce mois'}),
     tuileTaches('location'),
     tuilePrev('location')
   ])];
 }
 function pFlotte0(){
-  var blocs=[h('section',{class:'hero'},[h('p',{class:'lab',text:'Flotte Prestige Loc 34'}),h('p',{class:'mt',text:String(etat.location.flotte.length)}),h('p',{class:'det',text:'Prix et cautions repris de ta planche flotte. Change l\'état de chaque véhicule ici.'})])];
+  var blocs=[h('section',{class:'hero'},[h('p',{class:'lab',text:'Flotte Prestige Loc 34'}),h('p',{class:'mt',text:String(LOC().flotte.length)}),h('p',{class:'det',text:'Prix et cautions repris de ta planche flotte. Change l\'état de chaque véhicule ici.'})])];
   var cat='';
-  etat.location.flotte.forEach(function(v){
+  LOC().flotte.forEach(function(v){
     if(v.cat!==cat){cat=v.cat;blocs.push(h('h2',{class:'cat',text:cat}))}
     var sel=selectDe(ETATS_V,v.etat,'État de '+v.nom);sel.className='in st';
     sel.addEventListener('change',function(){v.etat=sel.value;change()});
@@ -786,14 +786,14 @@ function pFlotte0(){
   });
   var nom=h('input',{class:'in',type:'text',placeholder:'Modèle'}), prix=h('input',{class:'in',type:'text',placeholder:'Prix (ex. 110 € les 24 h)'}), err=h('p',{class:'hint'});
   blocs.push(h('form',{class:'card form',onsubmit:function(e){e.preventDefault();if(!nom.value.trim()){err.textContent='Écris le modèle.';return}
-    etat.location.flotte.push({id:id(),nom:nom.value.trim(),cat:'Ajoutés',detail:'',prix:prix.value.trim(),etat:'À préciser',note:''});change()}},
+    LOC().flotte.push({id:id(),nom:nom.value.trim(),cat:'Ajoutés',detail:'',prix:prix.value.trim(),etat:'À préciser',note:''});change()}},
     [h('h2',{text:'Ajouter un véhicule'}),h('label',{},['Modèle',nom]),h('label',{},['Prix',prix]),h('button',{class:'btn',type:'submit',text:'Ajouter'}),err]));
   return blocs;
 }
 function pResas(){
-  var R=etat.location.resas;
+  var R=LOC().resas;
   var blocs=[h('section',{class:'hero'},[h('p',{class:'lab',text:'Réservations à venir'}),h('p',{class:'mt',text:String(resasAVenir())}),h('p',{class:'det',text:eur(caLocMois())+' de locations ce mois'})])];
-  var veh=selectDe(etat.location.flotte.map(function(v){return v.nom}),'','Véhicule'), cli=h('input',{class:'in',type:'text',placeholder:'Nom du client'}), d1=h('input',{class:'in',type:'date',value:AUJ}), d2=h('input',{class:'in',type:'date',value:AUJ}), mt=h('input',{class:'in',type:'text',inputmode:'decimal',placeholder:'Montant en €'}), err=h('p',{class:'hint'});
+  var veh=selectDe(LOC().flotte.map(function(v){return v.nom}),'','Véhicule'), cli=h('input',{class:'in',type:'text',placeholder:'Nom du client'}), d1=h('input',{class:'in',type:'date',value:AUJ}), d2=h('input',{class:'in',type:'date',value:AUJ}), mt=h('input',{class:'in',type:'text',inputmode:'decimal',placeholder:'Montant en €'}), err=h('p',{class:'hint'});
   blocs.push(h('form',{class:'card form',onsubmit:function(e){e.preventDefault();if(!cli.value.trim()){err.textContent='Écris le nom du client.';return}
     R.push({id:id(),veh:veh.value,client:cli.value.trim(),debut:d1.value,fin:d2.value||d1.value,montant:nb(mt.value),paye:false});change()}},
     [h('h2',{text:'Noter une réservation'}),h('label',{},['Véhicule',veh]),h('label',{},['Client',cli]),h('div',{class:'g2'},[h('label',{},['Du',d1]),h('label',{},['Au',d2])]),h('label',{},['Montant',mt]),h('button',{class:'btn',type:'submit',text:'Noter'}),err]));
@@ -801,13 +801,13 @@ function pResas(){
   if(!R.length)sec.appendChild(h('p',{class:'vide',text:'Aucune réservation notée.'}));
   R.slice().sort(function(a,b){return String(b.debut).localeCompare(String(a.debut))}).forEach(function(r){
     sec.appendChild(h('div',{class:'fac'+(r.paye?' payee':'')},[
-      h('div',{class:'hd'},[h('div',{class:'mo'},[r.veh,h('small',{text:r.client+' · du '+jm(r.debut)+' au '+jm(r.fin)})]),h('span',{class:'pr',text:eur(nb(r.montant))}),h('button',{class:'x',type:'button',text:'×','aria-label':'Supprimer la réservation de '+r.client,onclick:function(){etat.location.resas=R.filter(function(x){return x!==r});change()}})]),
+      h('div',{class:'hd'},[h('div',{class:'mo'},[r.veh,h('small',{text:r.client+' · du '+jm(r.debut)+' au '+jm(r.fin)})]),h('span',{class:'pr',text:eur(nb(r.montant))}),h('button',{class:'x',type:'button',text:'×','aria-label':'Supprimer la réservation de '+r.client,onclick:function(){LOC().resas=R.filter(function(x){return x!==r});change()}})]),
       h('label',{class:'sw'},[h('input',{type:'checkbox',checked:r.paye,onchange:function(e){r.paye=e.target.checked;change()}}),r.paye?'Payée':'Pas encore payée'])
     ]));
   });
   blocs.push(sec);
   blocs.push(barresH('Locations encaissées par mois',[5,4,3,2,1,0].map(function(n){var d=deCle(AUJ);d.setDate(1);d.setMonth(d.getMonth()-n);var m=cle(d).slice(0,7);return [d.toLocaleDateString('fr-FR',{month:'short',year:'2-digit'}),R.filter(function(r){return String(r.debut).slice(0,7)===m}).reduce(function(a,r){return a+nb(r.montant)},0)]}),eur,'Aucune location notée sur six mois.'));
-  blocs.push(barresH('Locations par véhicule',etat.location.flotte.map(function(v){return [v.nom,R.filter(function(r){return r.veh===v.nom}).reduce(function(a,r){return a+nb(r.montant)},0)]}).filter(function(x){return x[1]>0}),eur,'Aucune location notée.'));
+  blocs.push(barresH('Locations par véhicule',LOC().flotte.map(function(v){return [v.nom,R.filter(function(r){return r.veh===v.nom}).reduce(function(a,r){return a+nb(r.montant)},0)]}).filter(function(x){return x[1]>0}),eur,'Aucune location notée.'));
   return blocs;
 }
 
@@ -1318,10 +1318,15 @@ function cadrePhoto(v,ecrit){
   }
   return zone;
 }
+var locEsp='location';
+function LOC(){var g=etat[locEsp==='perso'?'garage':'location'];if(!g){g=etat.garage={flotte:[],resas:[]}}return g}
+function tuileGarage(){var g=etat.garage||{flotte:[],resas:[]};return tuile({vers:'perso-vehicules',cls:'vive',nom:'Mes véhicules',chiffre:String(g.flotte.length),texte:pl(g.flotte.filter(function(v){return v.etat==='Disponible'}).length,'véhicule disponible','véhicules disponibles')})}
+function pMesVehicules(){return pFlotte().concat(pResas().slice(1))}
 function pFlotte(){
-  var F=etat.location.flotte, ecrit=niv('location-flotte')>=2, avec=F.filter(function(v){return v.photo}).length;
-  var blocs=[h('section',{class:'hero'},[h('p',{class:'lab',text:'Flotte Prestige Loc 34'}),h('p',{class:'mt',text:String(F.length)}),h('p',{class:'det',text:pl(avec,'véhicule a sa photo','véhicules ont leur photo')+' sur '+F.length+'. Seules les vraies photos des voitures vont ici.'})])];
-  var cat='';
+  var perso=locEsp==='perso', page=perso?'perso-vehicules':'location-flotte';
+  var F=LOC().flotte, ecrit=niv(page)>=2, avec=F.filter(function(v){return v.photo}).length;
+  var blocs=[h('section',{class:'hero'},[h('p',{class:'lab',text:perso?'Mes véhicules':'Flotte Prestige Loc 34'}),h('p',{class:'mt',text:String(F.length)}),h('p',{class:'det',text:pl(avec,'véhicule a sa photo','véhicules ont leur photo')+' sur '+F.length+'. '+(perso?'Ils sont à toi : à part de Prestige Loc 34 pour le moment.':'Seules les vraies photos des voitures vont ici.')})])];
+  var cat=perso?'Mes véhicules':'';
   F.forEach(function(v){
     if(v.cat!==cat){cat=v.cat;blocs.push(h('h2',{class:'cat',text:cat}))}
     var sel=selectDe(ETATS_V,v.etat,'État de '+v.nom);sel.className='in st';
@@ -1338,7 +1343,7 @@ function pFlotte(){
   });
   var nom=h('input',{class:'in',type:'text',placeholder:'Modèle'}), prix=h('input',{class:'in',type:'text',placeholder:'Prix (ex. 110 € les 24 h)'}), err=h('p',{class:'hint'});
   blocs.push(h('form',{class:'card form',onsubmit:function(e){e.preventDefault();if(!nom.value.trim()){err.textContent='Écris le modèle.';return}
-    F.push({id:id(),nom:nom.value.trim(),cat:'Ajoutés',detail:'',prix:prix.value.trim(),etat:'À préciser',note:'',photo:'',plaque:''});change()}},
+    F.push({id:id(),nom:nom.value.trim(),cat:perso?'Mes véhicules':'Ajoutés',detail:'',prix:prix.value.trim(),etat:'À préciser',note:'',photo:'',plaque:''});change()}},
     [h('h2',{text:'Ajouter un véhicule'}),h('label',{},['Modèle',nom]),h('label',{},['Prix',prix]),h('button',{class:'btn',type:'submit',text:'Ajouter'}),err]));
   return blocs;
 }
@@ -1414,7 +1419,7 @@ function sources(){
     for(k in MM().releves){var x=MM().releves[k];if(nb(x.ca))r.push({d:k,v:nb(x.ca),t:pl(nb(x.clients),'client','clients'),qui:x._par,type:'Relevé du soir'})}return r});
   S('martin-cl','martin','martin-releve','Clients Martin Market',false,function(){var r=[],k;
     for(k in MM().releves){var x=MM().releves[k];if(nb(x.clients))r.push({d:k,v:nb(x.clients),t:'Clients du jour',qui:x._par,type:'Relevé du soir'})}return r});
-  S('location','location','location-resas','Locations',true,function(){return etat.location.resas.filter(function(x){return x.debut}).map(function(x){return {d:x.debut,v:nb(x.montant),t:x.veh+(x.client?' · '+x.client:''),qui:x._par,type:x.paye?'Payée':'À encaisser'}})});
+  S('location','location','location-resas','Locations',true,function(){return LOC().resas.filter(function(x){return x.debut}).map(function(x){return {d:x.debut,v:nb(x.montant),t:x.veh+(x.client?' · '+x.client:''),qui:x._par,type:x.paye?'Payée':'À encaisser'}})});
   ESPACES.forEach(function(e){
     var page=e[0]==='gcs'?(niv('gcs-jour')>0?'gcs-jour':'gcs-fond'):e[0]+'-taches';
     S('taches-'+e[0],e[0],page,'Tâches terminées · '+e[1],false,function(){return etat.taches.filter(function(t){return t.esp===e[0]&&t.fait&&t.faitLe}).map(function(t){return {d:t.faitLe,v:1,t:t.t,qui:t._par,type:'Tâche'}})});
@@ -1590,8 +1595,8 @@ function fiches(q){
   M().factures.forEach(function(f){if(ok(f.four,f.num,f.note,f.paye?'payée':'à payer',f.date?jourNum(f.date):''))F('marche-achats',f.four+(f.num?' · n° '+f.num:''),'Facture · '+eur(nb(f.montant))+' · '+(f.paye?'payée':'à payer')+(f.date?' · le '+jm(f.date):''))});
   M().fours.forEach(function(f){if(ok(f.nom,f.rayon,f.contact,f.note))F('marche-fours',f.nom,'Fournisseur · '+f.rayon)});
   M().produits.forEach(function(p){if(ok(p.nom,p.rayon,p.four))F('marche-produits',p.nom,'Produit · '+p.rayon+' · '+p.four)});
-  etat.location.resas.forEach(function(x){if(ok(x.veh,x.client,x.paye?'payée':'à encaisser',x.debut?jourNum(x.debut):''))F('location-resas',x.veh+(x.client?' · '+x.client:''),'Réservation · du '+jm(x.debut)+' au '+jm(x.fin||x.debut)+' · '+eur(nb(x.montant)))});
-  etat.location.flotte.forEach(function(x){if(ok(x.nom,x.cat,x.etat,x.note))F('location-flotte',x.nom,'Véhicule · '+x.etat)});
+  LOC().resas.forEach(function(x){if(ok(x.veh,x.client,x.paye?'payée':'à encaisser',x.debut?jourNum(x.debut):''))F('location-resas',x.veh+(x.client?' · '+x.client:''),'Réservation · du '+jm(x.debut)+' au '+jm(x.fin||x.debut)+' · '+eur(nb(x.montant)))});
+  LOC().flotte.forEach(function(x){if(ok(x.nom,x.cat,x.etat,x.note))F('location-flotte',x.nom,'Véhicule · '+x.etat)});
   var sec=h('section',{class:'card libre'},[h('h2',{text:'Fiches trouvées · '+r.length})]);
   if(!r.length)sec.appendChild(h('p',{class:'vide',text:'Aucune fiche ne contient « '+q+' ».'}));
   r.slice(0,60).forEach(function(x){sec.appendChild(h('button',{type:'button',class:'fiche',onclick:function(){fPage[x[0]]=q;aller(x[0])}},[h('b',{text:x[1]}),h('small',{text:x[2]}),h('span',{text:'Ouvrir ›'})]))});

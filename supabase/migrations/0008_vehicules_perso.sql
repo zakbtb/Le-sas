@@ -1,0 +1,23 @@
+-- Les véhicules de Zak sortent de la flotte Prestige Loc 34 et passent dans l'espace Perso.
+alter table public.vehicules add column if not exists espace text not null default 'location' check (espace in ('location','perso'));
+alter table public.reservations add column if not exists espace text not null default 'location' check (espace in ('location','perso'));
+insert into public.pages (id, espace, nom, ordre) values ('perso-vehicules','perso','Mes véhicules',62) on conflict (id) do nothing;
+update public.vehicules set espace='perso' where nom in ('Renault Mégane 4 GT','Utilitaire 20 m³');
+update public.reservations set espace='perso' where veh_nom in ('Renault Mégane 4 GT','Utilitaire 20 m³');
+create or replace function prive.page_vehicule(esp text) returns text language sql immutable set search_path = '' as $$ select case when esp = 'perso' then 'perso-vehicules' else 'location-flotte' end $$;
+create or replace function prive.page_resa(esp text) returns text language sql immutable set search_path = '' as $$ select case when esp = 'perso' then 'perso-vehicules' else 'location-resas' end $$;
+drop policy voir on public.vehicules; drop policy ajouter on public.vehicules; drop policy modifier on public.vehicules; drop policy supprimer on public.vehicules;
+create policy voir on public.vehicules for select to authenticated using ((select prive.acces(prive.page_vehicule(espace),1)));
+create policy ajouter on public.vehicules for insert to authenticated with check ((select prive.tout(prive.page_vehicule(espace),2)));
+create policy modifier on public.vehicules for update to authenticated using ((select prive.tout(prive.page_vehicule(espace),2))) with check ((select prive.tout(prive.page_vehicule(espace),2)));
+create policy supprimer on public.vehicules for delete to authenticated using ((select prive.tout(prive.page_vehicule(espace),2)));
+drop policy voir on public.reservations; drop policy ajouter on public.reservations; drop policy modifier on public.reservations; drop policy supprimer on public.reservations;
+create policy voir on public.reservations for select to authenticated using ((select prive.acces(prive.page_resa(espace),1)));
+create policy ajouter on public.reservations for insert to authenticated with check ((select prive.tout(prive.page_resa(espace),2)));
+create policy modifier on public.reservations for update to authenticated using ((select prive.tout(prive.page_resa(espace),2))) with check ((select prive.tout(prive.page_resa(espace),2)));
+create policy supprimer on public.reservations for delete to authenticated using ((select prive.tout(prive.page_resa(espace),2)));
+drop policy "flotte voir" on storage.objects; drop policy "flotte ajouter" on storage.objects; drop policy "flotte modifier" on storage.objects; drop policy "flotte supprimer" on storage.objects;
+create policy "flotte voir" on storage.objects for select to authenticated using (bucket_id='flotte' and ((select prive.acces('location-flotte',1)) or (select prive.acces('perso-vehicules',1))));
+create policy "flotte ajouter" on storage.objects for insert to authenticated with check (bucket_id='flotte' and ((select prive.tout('location-flotte',2)) or (select prive.tout('perso-vehicules',2))));
+create policy "flotte modifier" on storage.objects for update to authenticated using (bucket_id='flotte' and ((select prive.tout('location-flotte',2)) or (select prive.tout('perso-vehicules',2)))) with check (bucket_id='flotte' and ((select prive.tout('location-flotte',2)) or (select prive.tout('perso-vehicules',2))));
+create policy "flotte supprimer" on storage.objects for delete to authenticated using (bucket_id='flotte' and ((select prive.tout('location-flotte',2)) or (select prive.tout('perso-vehicules',2))));
