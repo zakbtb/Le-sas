@@ -173,13 +173,15 @@ function rapporte(esp,sc){
   var net=brut*(1-Math.min(nb(v.impots),100)/100);
   return {ca:ca,auto:!nb(v.ca)&&auto.total>0,jours:auto.jours,ok:ok,brut:ok?brut:0,res:ok?net:0,net:nb(v.impots)>0};
 }
+function MOY(e){var P=etat.prev[e];if(!P.moyen)P.moyen={ca:0,marge:0,charges:0,part:0,impots:0,fixe:0,mode:P.cible.mode||'part',mois:0};P.moyen.mode=P.cible.mode||'part';return P.moyen}
 function toutNet(){return MARQUES.every(function(e){return !rapporte(e,'cible').ok||nb(etat.prev[e].cible.impots)>0})}
-function projection(){
+function projection(sc){
+  sc=sc||'cible';
   var d=deCle(AUJ);d.setDate(1);var pts=[],i,manque=[];
-  MARQUES.forEach(function(e){if(rapporte(e,'cible').ok&&!nb(etat.prev[e].cible.mois))manque.push(NOMS[e])});
+  MARQUES.forEach(function(e){MOY(e);if(rapporte(e,sc).ok&&!nb(etat.prev[e][sc].mois||etat.prev[e].cible.mois))manque.push(NOMS[e])});
   for(i=0;i<=12;i++){
     var t=0;MARQUES.forEach(function(e){
-      var r=rapporte(e,'reel'),c=rapporte(e,'cible'),m=nb(etat.prev[e].cible.mois);
+      var r=rapporte(e,'reel'),c=rapporte(e,sc),m=nb(etat.prev[e][sc].mois||etat.prev[e].cible.mois);
       if(!c.ok||!m){t+=r.ok?r.res:0;return}
       var a=r.ok?r.res:0;t+=a+(c.res-a)*Math.min(1,i/m);
     });
@@ -192,37 +194,53 @@ function courbeMois(titre,pts,fmt){
   if(tip)tip.textContent='Dans 12 mois : '+fmt(pts[pts.length-1][1])+' par mois · touche la courbe pour voir un mois';
   return c;
 }
+var SCN=[['reel','Aujourd\'hui','aujourd\'hui'],['moyen','Moyen','version moyenne'],['cible','Haut','version haute']];
+function barresTrio(items,fmt){
+  var max=Math.max.apply(null,items.map(function(x){return Math.max(x[1][0],x[1][1],x[1][2],0)}).concat([1]));
+  var bloc=h('div',{class:'duo'},[h('div',{class:'g-leg'},[h('span',{class:'lg-a',text:'Aujourd\'hui'}),h('span',{class:'lg-m',text:'Moyen'}),h('span',{class:'lg-b',text:'Haut'})])]);
+  items.forEach(function(x){
+    function barre(v,cls,ok){return h('div',{class:'duo-b'},[h('div',{class:'bh-p'},[h('i',{class:cls,style:'width:'+Math.max(v>0?1.5:0,100*Math.max(v,0)/max)+'%'})]),h('span',{class:'bh-v',text:ok?fmt(v):'à remplir'})])}
+    bloc.appendChild(h('div',{class:'duo-l'},[h('span',{class:'bh-n',text:x[0]}),h('div',{class:'duo-c'},[barre(x[1][0],'a',x[2][0]),barre(x[1][1],'m',x[2][1]),barre(x[1][2],'b',x[2][2])])]));
+  });
+  return bloc;
+}
 function pPrev(){
-  var a=totalPrev('reel'), b=totalPrev('cible'), net=toutNet(), pct=b.t>0?Math.round(100*Math.max(0,a.t)/b.t):0, ag=aGagner(), pr=projection();
+  MARQUES.forEach(MOY);
+  var a=totalPrev('reel'), m=totalPrev('moyen'), b=totalPrev('cible'), net=toutNet(), pct=b.t>0?Math.round(100*Math.max(0,a.t)/b.t):0, ag=aGagner(), pr=projection('cible'), prm=projection('moyen');
+  var eu=function(v){return eur(Math.round(v))};
   var blocs=[
-    h('section',{class:'hero jeu-hero'},[h('p',{class:'lab',text:'Si tu fais tout, par mois'}),b.n?monte(h('p',{class:'mt'}),Math.round(b.t),function(v){return eur(v)}):h('p',{class:'mt',text:'–'}),
-      h('p',{class:'det',text:(a.n?'Aujourd\'hui : '+eur(Math.round(a.t))+'. ':'')+'Tu en es à '+pct+' % de ton objectif. Compté sur '+b.n+' société'+(b.n>1?'s':'')+' sur 4.'}),jauge(pct)]),
-    h('section',{class:'card gr'},[h('h2',{text:'Par société'}),barresDuo(MARQUES.map(function(e){var r=rapporte(e,'reel'),c=rapporte(e,'cible');return [NOMS[e],r.res,c.res,r.ok,c.ok]}),function(v){return eur(Math.round(v))})]),
-    courbeMois('Ta montée sur 12 mois',pr.pts,function(v){return eur(Math.round(v))})
+    h('section',{class:'hero jeu-hero'},[h('p',{class:'lab',text:'Version haute, par mois'}),b.n?monte(h('p',{class:'mt'}),Math.round(b.t),function(v){return eur(v)}):h('p',{class:'mt',text:'–'}),
+      h('div',{class:'chips'},[h('span',{class:'chip',text:'Aujourd\'hui : '+(a.n?eu(a.t):'à remplir')}),h('span',{class:'chip ok',text:'Moyen : '+(m.n?eu(m.t)+(m.n<b.n?' ('+m.n+' sur '+b.n+')':''):'à remplir')})]),
+      h('p',{class:'det',text:'Tu en es à '+pct+' % de la version haute. Compté sur '+b.n+' société'+(b.n>1?'s':'')+' sur 4.'}),jauge(pct)]),
+    h('section',{class:'card gr'},[h('h2',{text:'Par société'}),barresTrio(MARQUES.map(function(e){var r=SCN.map(function(s){return rapporte(e,s[0])});return [NOMS[e],r.map(function(x){return x.res}),r.map(function(x){return x.ok})]}),eu)]),
+    courbeMois('Ta montée sur 12 mois · version haute',pr.pts,eu)
   ];
+  if(m.n)blocs.push(courbeMois('Ta montée sur 12 mois · version moyenne',prm.pts,eu));
+  else blocs.push(h('p',{class:'note2',text:'La version moyenne est vide. Remplis la colonne « Moyen » de chaque société plus bas : le sas n\'invente pas tes chiffres.'}));
+  if(m.n&&m.n<b.n)blocs.push(h('p',{class:'note2',text:'Version moyenne remplie pour '+m.n+' société'+(m.n>1?'s':'')+' sur '+b.n+'. Le total « Moyen » ne compte que celles-là.'}));
   if(pr.manque.length)blocs.push(h('p',{class:'note2',text:'Pour une courbe juste, remplis « Mois pour y arriver » pour : '+pr.manque.join(', ')+'. Sans ça, la société reste à son niveau d\'aujourd\'hui dans la courbe.'}));
   if(ag.n)blocs.push(h('section',{class:'card jeu-or'},[h('h2',{text:'Les tâches qui rapportent'}),h('p',{class:'grand-v s-v',text:ag.t>0?eur(Math.round(ag.t)):'à chiffrer'}),h('p',{class:'g-tip',text:pl(ag.n,'tâche qui rapporte reste à faire','tâches qui rapportent restent à faire')+'. C\'est de l\'argent en une fois, en plus du mois.'}),h('button',{class:'btn sec',type:'button',text:'Les voir ›',onclick:function(){aller('evolution')}})]));
   blocs.push(h('p',{class:'note2',text:'Le calcul : chiffre du mois × marge après achats, moins les charges fixes, fois ta part, plus ton fixe, moins impôts et cotisations. '+(net?'':'Là où « Impôts et cotisations » est vide, le montant est avant impôts. ')+'Ce sont tes hypothèses, pas une promesse.'}));
   MARQUES.forEach(function(e){
     var P=etat.prev[e], pal=P.cible.mode==='paliers';
-    var g=h('div',{class:'pv'},[h('span',{}),h('span',{class:'pv-h',text:'Aujourd\'hui'}),h('span',{class:'pv-h',text:'Si je fais tout'})]);
+    var g=h('div',{class:'pv pv3'},SCN.map(function(s){return h('span',{class:'pv-h',text:s[1]})}));
     var champs=pal?[['ca','Locations apportées par mois (€)'],['fixe','Ton fixe par mois (€)'],['impots','Impôts et cotisations (%)']]
       :[['ca','Chiffre par mois (€)'],['marge','Marge après achats (%)'],['charges','Charges fixes par mois (€)'],['part','Ta part (%)'],['fixe','Ton fixe ou salaire par mois (€)'],['impots','Impôts et cotisations (%)']];
     champs.forEach(function(c){
-      g.appendChild(h('span',{text:c[1]}));
-      ['reel','cible'].forEach(function(sc){
+      g.appendChild(h('span',{class:'pv-l',text:c[1]}));
+      SCN.forEach(function(s){var sc=s[0];
         var auto=(c[0]==='ca'&&sc==='reel')?autoCA(e):null;
-        g.appendChild(h('input',{class:'in',type:'text',inputmode:'decimal',value:P[sc][c[0]]?String(P[sc][c[0]]).replace('.',','):'',placeholder:auto&&auto.total?String(Math.round(auto.total)):'–','aria-label':c[1]+' · '+(sc==='reel'?'aujourd\'hui':'si je fais tout')+' · '+NOMS[e],onchange:function(ev){P[sc][c[0]]=nb(ev.target.value);change()}}));
+        g.appendChild(h('input',{class:'in',type:'text',inputmode:'decimal',value:P[sc][c[0]]?String(P[sc][c[0]]).replace('.',','):'',placeholder:auto&&auto.total?String(Math.round(auto.total)):'–','aria-label':c[1]+' · '+s[2]+' · '+NOMS[e],onchange:function(ev){P[sc][c[0]]=nb(ev.target.value);change()}}));
       });
     });
-    var r=rapporte(e,'reel'), c=rapporte(e,'cible'), lab=nb(P.cible.impots)>0?'Dans ta poche, par mois':'Pour toi, par mois';
-    g.appendChild(h('span',{class:'pv-r',text:lab}));g.appendChild(h('span',{class:'pv-v',text:r.ok?eur(Math.round(r.res)):'à remplir'}));g.appendChild(h('span',{class:'pv-v',text:c.ok?eur(Math.round(c.res)):'à remplir'}));
+    var r=SCN.map(function(s){return rapporte(e,s[0])}), lab=nb(P.cible.impots)>0?'Dans ta poche, par mois':'Pour toi, par mois';
+    g.appendChild(h('span',{class:'pv-l pv-r',text:lab}));r.forEach(function(x){g.appendChild(h('span',{class:'pv-v',text:x.ok?eur(Math.round(x.res)):'à remplir'}))});
     var mode=h('select',{class:'in','aria-label':'Comment tu es payé · '+NOMS[e]},[h('option',{value:'part',text:'Je touche une part du bénéfice'}),h('option',{value:'paliers',text:'Je touche une commission : 20 %, 25 % puis 30 %'})]);
-    mode.value=P.cible.mode||'part';mode.addEventListener('change',function(){P.reel.mode=P.cible.mode=mode.value;change()});
+    mode.value=P.cible.mode||'part';mode.addEventListener('change',function(){P.reel.mode=P.moyen.mode=P.cible.mode=mode.value;change()});
     var mois=h('input',{class:'in',type:'text',inputmode:'numeric',value:P.cible.mois?String(P.cible.mois):'',placeholder:'à remplir','aria-label':'Mois pour y arriver · '+NOMS[e],onchange:function(ev){P.cible.mois=nb(ev.target.value);change()}});
-    var kids=[h('h2',{text:NOMS[e]}),c.ok?jauge(c.res>0?100*Math.max(0,r.res)/c.res:0):null,g,h('div',{class:'g2 pv-o'},[h('label',{},['Comment tu es payé',mode]),h('label',{},['Mois pour y arriver',mois])])];
+    var kids=[h('h2',{text:NOMS[e]}),r[2].ok?jauge(r[2].res>0?100*Math.max(0,r[0].res)/r[2].res:0):null,g,h('div',{class:'g2 pv-o'},[h('label',{},['Comment tu es payé',mode]),h('label',{},['Mois pour y arriver',mois])])];
     if(pal)kids.push(h('p',{class:'g-tip',text:'Commission par paliers : 20 % jusqu\'à 5 000 € de locations, 25 % de 5 000 à 10 000 €, 30 % au-delà.'}));
-    if(r.auto)kids.push(h('p',{class:'g-tip',text:r.jours>0?'Chiffre d\'aujourd\'hui : projection sur le mois d\'après les '+r.jours+' jours notés dans le sas.':'Chiffre d\'aujourd\'hui : les locations notées ce mois dans le sas.'}));
+    if(r[0].auto)kids.push(h('p',{class:'g-tip',text:r[0].jours>0?'Chiffre d\'aujourd\'hui : projection sur le mois d\'après les '+r[0].jours+' jours notés dans le sas.':'Chiffre d\'aujourd\'hui : les locations notées ce mois dans le sas.'}));
     if(P.note)kids.push(h('p',{class:'repere',text:P.note}));
     blocs.push(h('section',{class:'card','data-th':e},kids));
   });

@@ -34,3 +34,6 @@ rep("  else if(vue==='agents')blocs.push(h('div',{class:'panel'},pAgents()));", 
 rep("['journal','Journal'],['agents','Agents'],['compte',ctx.profil.nom]]", "['jarvis','Jarvis'],['journal','Journal'],['agents','Agents'],['compte',ctx.profil.nom]]")
 rep("if(esp==='equipe'||esp==='journal'||esp==='compte'||esp==='agents'){", "if(esp==='equipe'||esp==='journal'||esp==='compte'||esp==='agents'||esp==='jarvis'){")
 rep("{equipe:'Équipe et droits',journal:'Journal',compte:'Mon compte',agents:'Agents'}[esp]", "{equipe:'Équipe et droits',journal:'Journal',compte:'Mon compte',agents:'Agents',jarvis:'Jarvis'}[esp]")
+
+# Prévisionnel : « Si je fais tout » devient « Haut » partout
+s = s.replace("text:'Si je fais tout'", "text:'Haut'")

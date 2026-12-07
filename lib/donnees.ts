@@ -61,7 +61,7 @@ export async function charger(uid: string): Promise<Tout | null> {
   const prevO: L = {}
   MARQUES.forEach((e) => {
     const ligne = (sc: string) => { const p = prev.find((x) => x.espace === e && x.scenario === sc); return { ca: num(p?.ca), marge: num(p?.marge), charges: num(p?.charges), part: num(p?.part), impots: num(p?.impots), fixe: num(p?.fixe), mode: p?.mode || 'part', mois: num(p?.mois) } }
-    prevO[e] = { reel: ligne('reel'), cible: ligne('cible'), note: d(prevNotes.find((x) => x.espace === e)?.note) }
+    prevO[e] = { reel: ligne('reel'), moyen: { ...ligne('moyen'), _la: prev.some((x) => x.espace === e && x.scenario === 'moyen') }, cible: ligne('cible'), note: d(prevNotes.find((x) => x.espace === e)?.note) }
   })
   const faitPlan = (plan: string) => { const o: L = {}; pTaches.filter((t) => t.plan === plan && t.fait).forEach((t) => { o[t.id] = true }); return o }
   const semaines = (plan: string) => pSem.filter((w) => w.plan === plan).map((w) => ({
@@ -174,7 +174,7 @@ const TABLES: Table[] = [
   { nom: 'inventaires_lignes', cles: ['id'], page: (r: L) => r.espace + '-inventaire', lignes: (e) => (e.inventaires || []).flatMap((i: L) => i.lignes.map((l: L) => ({ id: l.id, inventaire_id: i.id, espace: i.esp, source: l.source, ref_id: l.ref, nom: l.nom, code_barres: nul(l.code), attendu: nulnum(l.attendu), compte: nulnum(l.compte) }))) },
   { nom: 'vehicules', cles: ['id'], page: (r: L) => (r.espace === 'perso' ? 'perso-vehicules' : 'location-flotte'), lignes: (e) => [['location', e.location.flotte, 0], ['perso', e.garage?.flotte || [], 100]].flatMap(([esp, liste, base]: any) => liste.map((v: L, i: number) => ({ id: v.id, espace: esp, nom: v.nom, cat: d(v.cat), detail: d(v.detail), prix: d(v.prix), etat: v.etat, note: d(v.note), photo: v.photo || '', plaque: v.plaque || '', ordre: base + i + 1 }))) },
   { nom: 'reservations', cles: ['id'], page: (r: L) => (r.espace === 'perso' ? 'perso-vehicules' : 'location-resas'), lignes: (e) => [['location', e.location], ['perso', e.garage || { flotte: [], resas: [] }]].flatMap(([esp, g]: any) => g.resas.map((r: L) => ({ id: r.id, espace: esp, vehicule_id: g.flotte.find((v: L) => v.nom === r.veh)?.id || null, veh_nom: d(r.veh), client: r.client, debut: r.debut, fin: nul(r.fin), montant: num(r.montant), paye: !!r.paye }))) },
-  { nom: 'previsions', cles: ['espace', 'scenario'], page: 'previsions', lignes: (e) => MARQUES.flatMap((m) => ['reel', 'cible'].map((sc) => ({ espace: m, scenario: sc, ca: num(e.prev[m][sc].ca), marge: num(e.prev[m][sc].marge), charges: num(e.prev[m][sc].charges), part: num(e.prev[m][sc].part), impots: num(e.prev[m][sc].impots), fixe: num(e.prev[m][sc].fixe), mode: e.prev[m][sc].mode || 'part', mois: num(e.prev[m][sc].mois) }))) },
+  { nom: 'previsions', cles: ['espace', 'scenario'], page: 'previsions', lignes: (e) => MARQUES.flatMap((m) => ['reel', 'moyen', 'cible'].filter((sc) => { const x = e.prev[m][sc]; return sc !== 'moyen' || (x && (x._la || num(x.ca) || num(x.marge) || num(x.charges) || num(x.part) || num(x.fixe) || num(x.impots) || num(x.mois))) }).map((sc) => ({ espace: m, scenario: sc, ca: num(e.prev[m][sc].ca), marge: num(e.prev[m][sc].marge), charges: num(e.prev[m][sc].charges), part: num(e.prev[m][sc].part), impots: num(e.prev[m][sc].impots), fixe: num(e.prev[m][sc].fixe), mode: e.prev[m][sc].mode || 'part', mois: num(e.prev[m][sc].mois) }))) },
 ]
 
 type Photo = Map<string, Map<string, string>>
