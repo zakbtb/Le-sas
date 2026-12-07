@@ -1,4 +1,4 @@
-// Gestion des comptes : réservée au patron. La clé d'administration reste ici, côté Supabase, jamais dans le site.
+// Gestion des comptes : réservée au patron, sauf changer sa propre adresse e-mail. La clé d'administration reste ici, côté Supabase, jamais dans le site.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
@@ -38,7 +38,24 @@ Deno.serve(async (req) => {
     const { data: u } = await admin.auth.getUser(jeton)
     if (!u?.user) return rep({ erreur: 'Connecte-toi.' }, 401)
     const { data: moi } = await admin.from('profils').select('id, role_id, actif').eq('id', u.user.id).maybeSingle()
-    if (!moi || !moi.actif || moi.role_id !== 'patron') return rep({ erreur: 'Réservé au patron.' }, 403)
+    if (!moi || !moi.actif) return rep({ erreur: 'Compte désactivé.' }, 403)
+
+    // Changer une adresse e-mail : chacun pour soi, le patron pour tout le monde.
+    if (c.action === 'email') {
+      const cibleId = c.id || moi.id
+      if (cibleId !== moi.id && moi.role_id !== 'patron') return rep({ erreur: 'Réservé au patron.' }, 403)
+      const email = String(c.email || '').trim().toLowerCase()
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return rep({ erreur: 'Cette adresse e-mail n\'est pas valable.' }, 400)
+      const { data: p0 } = await admin.from('profils').select('id, nom').eq('id', cibleId).maybeSingle()
+      if (!p0) return rep({ erreur: 'Compte introuvable.' }, 404)
+      const { error } = await admin.auth.admin.updateUserById(cibleId, { email, email_confirm: true })
+      if (error) return rep({ erreur: /already|registered|exists|duplicate/i.test(error.message) ? 'Un compte existe déjà avec cet e-mail.' : error.message }, 400)
+      const { error: e2 } = await admin.from('profils').update({ email, modifie_par: moi.id }).eq('id', cibleId)
+      if (e2) throw e2
+      await admin.from('journal').insert({ qui: moi.id, table_nom: 'profils', action: 'update', ligne_id: cibleId, donnees: { nom: p0.nom, quoi: 'adresse e-mail changée' } })
+      return rep({ ok: true })
+    }
+    if (moi.role_id !== 'patron') return rep({ erreur: 'Réservé au patron.' }, 403)
     const note = (action: string, ligne_id: string, donnees: unknown) => admin.from('journal').insert({ qui: moi.id, table_nom: 'profils', action, ligne_id, donnees })
 
     if (c.action === 'creer') {

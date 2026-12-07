@@ -95,6 +95,9 @@ export default function Sas() {
         journal: async () => { const { data, error } = await sb.from('journal').select('*').order('quand', { ascending: false }).limit(200); if (error) throw new Error(error.message); return data },
         monMotDePasse: (password: string) => ok(sb.auth.updateUser({ password })),
         deconnexion: () => sb.auth.signOut(),
+        monEmail: (email: string) => equipe({ action: 'email', email }),
+        emailDe: (id: string, email: string) => equipe({ action: 'email', id, email }),
+        reglage: (langue: string | null, tuto: boolean | null) => ok(sb.rpc('mon_reglage', { p_langue: langue, p_tuto: tuto })),
         photoUrl: async (chemin: string) => { const { data, error } = await sb.storage.from('flotte').createSignedUrl(chemin, 3600); if (error) throw new Error(error.message); return data.signedUrl },
         photoEnvoyer: async (id: string, image: Blob) => { const chemin = id + '-' + Date.now() + '.jpg'; const { error } = await sb.storage.from('flotte').upload(chemin, image, { contentType: 'image/jpeg' }); if (error) throw new Error(error.message); return chemin },
         photoOter: (chemin: string) => sb.storage.from('flotte').remove([chemin]),
@@ -105,7 +108,7 @@ export default function Sas() {
     const canal = sb.channel('sas').on('postgres_changes', { event: '*', schema: 'public' }, () => { clearTimeout(minuteur); minuteur = setTimeout(() => recharger(), 600) }).subscribe()
     const retour = () => { if (document.visibilityState === 'visible') recharger() }
     document.addEventListener('visibilitychange', retour)
-    function arreter() { arrete = true; ['menu', 'barre-bas', 'cote', 'fete'].forEach((i) => document.getElementById(i)?.remove()); document.documentElement.classList.remove('sas-on', 'menu-on'); clearTimeout(minuteur); sb.removeChannel(canal); document.removeEventListener('visibilitychange', retour) }
+    function arreter() { arrete = true; ['menu', 'barre-bas', 'cote', 'fete', 'tuto'].forEach((i) => document.getElementById(i)?.remove()); document.documentElement.classList.remove('sas-on', 'menu-on'); clearTimeout(minuteur); sb.removeChannel(canal); document.removeEventListener('visibilitychange', retour) }
     vivant.current = { arreter }
   }
 
