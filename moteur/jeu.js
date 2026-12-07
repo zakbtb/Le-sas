@@ -36,7 +36,7 @@ function monMetier(){
 function mesEurosJour(k){
   var m=monMetier();
   if(m==='rep'){var j=etat.atelier.parRep[MOI][k];return j?paie(j).total:0}
-  if(m==='vend')return com(margeVendeurJour(k));
+  if(m==='vend')return gainVendeurJour(k);
   if(m==='patron'){var t=0;etat.taches.forEach(function(x){if(x.fait&&x.faitLe===k&&nb(x.gain)>0)t+=nb(x.gain)});return t}
   return 0;
 }

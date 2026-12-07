@@ -95,7 +95,7 @@ export async function charger(uid: string): Promise<Tout | null> {
     prev: prevO,
     vendeur: {
       taux: profil.role_id !== 'patron' && profil.taux_commission != null ? num(profil.taux_commission) : regl('vendeur.taux', 0),
-      ventes: ventes.map((v) => ({ id: v.id, date: v.date, quoi: v.quoi, type: v.type, marge: num(v.marge), _v: v.vendeur_id })),
+      ventes: ventes.map((v) => ({ id: v.id, date: v.date, quoi: v.quoi, type: v.type, marge: num(v.marge), tarif: v.tarif_id || null, prime: v.prime == null ? null : num(v.prime), _v: v.vendeur_id })),
       rachats: rachats.map((r) => ({ id: r.id, date: r.date, modele: r.modele, qui: r.qui, prix: num(r.prix), plafond: num(r.plafond), statut: r.statut, revente: num(r.revente), dateVente: d(r.date_vente), _v: r.vendeur_id })),
     },
     cap: { fait: faitPlan('cap') },
@@ -143,7 +143,7 @@ const TABLES: Table[] = [
     const l = (t: L, jour: string | null, i: number) => ({ id: t.id, ancien_id: t._a || t.id, jour, texte: t.t, qui: t.qui, ordre: i + 1 })
     return e.stagiaires.routine.map((t: L, i: number) => l(t, null, i)).concat(...e.stagiaires.jours.map((j: L) => j.taches.map((t: L, i: number) => l(t, j.d, i)))) } },
   { nom: 'stag_coches', cles: ['jour', 'tache_id'], page: 'gcs-stagiaires', moi: true, lignes: (e) => Object.keys(e.stagiaires.fait).filter((k) => e.stagiaires.fait[k]).map((k) => ({ jour: k.split('|')[0], tache_id: k.split('|')[1] })) },
-  { nom: 'ventes', cles: ['id'], page: 'gcs-vendeur', moi: true, lignes: (e, moi) => e.vendeur.ventes.map((v: L) => { if (v._v === undefined) v._v = moi; return { id: v.id, vendeur_id: v._v, date: v.date, quoi: d(v.quoi), type: v.type, marge: num(v.marge) } }) },
+  { nom: 'ventes', cles: ['id'], page: 'gcs-vendeur', moi: true, lignes: (e, moi) => e.vendeur.ventes.map((v: L) => { if (v._v === undefined) v._v = moi; return { id: v.id, vendeur_id: v._v, date: v.date, quoi: d(v.quoi), type: v.type, marge: num(v.marge), tarif_id: v.tarif || null, prime: v.tarif ? num(v.prime) : null } }) },
   { nom: 'rachats', cles: ['id'], page: 'gcs-rachats', moi: true, lignes: (e, moi) => e.vendeur.rachats.map((r: L) => { if (r._v === undefined) r._v = moi; return { id: r.id, vendeur_id: r._v, date: r.date, modele: r.modele, qui: d(r.qui), prix: num(r.prix), plafond: num(r.plafond), statut: r.statut, revente: num(r.revente), date_vente: nul(r.dateVente) } }) },
   { nom: 'gcs_tarifs', cles: ['id'], page: 'gcs-tarifs', lignes: (e) => (e.tarifs || []).filter((t: L) => !t._lu).map((t: L) => ({ id: t.id, nom: t.nom, famille: t.famille, pa: nulnum(t.pa), pv: nulnum(t.pv), prime: num(t.prime), statut: t.statut, note: nul(t.note), ordre: t.ordre })) },
   { nom: 'fournisseurs', cles: ['id'], page: 'marche-fours', lignes: (e) => e.marche.fours.map((f: L, i: number) => ({ id: f.id, nom: f.nom, rayon: f.rayon, prix: num(f.prix), qualite: num(f.qualite), fiab: num(f.fiab), repere: d(f.repere), note: d(f.note), contact: d(f.contact), ordre: i + 1 })) },

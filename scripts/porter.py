@@ -136,6 +136,7 @@ rep("/^gcs-(jour|fond|appels|stats|stock|atelier)$/", "/^gcs-(jour|fond|appels|s
 rep("'gcs-stock':pStock,", "'gcs-stock':pStock,'gcs-tarifs':pTarifs,")
 rep("'gcs-stock':'Stock',", "'gcs-stock':'Stock','gcs-tarifs':'Tarifs',")
 rep("tag:'En cours'})\n  ])];", "tag:'En cours'}),\n    tuileTarifs()\n  ])];")
+rep("chiffre:eur(margeVendeurJour(AUJ)),texte:'marge ramenée aujourd\\'hui'", "chiffre:eur(gainVendeurJour(AUJ)),texte:'gagné par le vendeur aujourd\\'hui'")
 rep("'location-flotte':pFlotte,", "'location-flotte':pFlotte,'perso-vehicules':pMesVehicules,")
 rep("'perso-cap':'Cap 31 décembre',", "'perso-cap':'Cap 31 décembre','perso-vehicules':'Mes véhicules',")
 rep("function rendre(){\n  var blocs=[];", "function rendre(){\n  var blocs=[];locEsp=vue==='perso-vehicules'?'perso':'location';")
