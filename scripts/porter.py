@@ -137,6 +137,8 @@ rep("'gcs-stock':pStock,", "'gcs-stock':pStock,'gcs-tarifs':pTarifs,")
 rep("'gcs-stock':'Stock',", "'gcs-stock':'Stock','gcs-tarifs':'Tarifs',")
 rep("tag:'En cours'})\n  ])];", "tag:'En cours'}),\n    tuileTarifs()\n  ])];")
 rep("chiffre:eur(margeVendeurJour(AUJ)),texte:'marge ramenée aujourd\\'hui'", "chiffre:eur(gainVendeurJour(AUJ)),texte:'gagné par le vendeur aujourd\\'hui'")
+import os as _os
+exec(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'porter_plus.py'), encoding='utf-8').read())
 rep("'location-flotte':pFlotte,", "'location-flotte':pFlotte,'perso-vehicules':pMesVehicules,")
 rep("'perso-cap':'Cap 31 décembre',", "'perso-cap':'Cap 31 décembre','perso-vehicules':'Mes véhicules',")
 rep("function rendre(){\n  var blocs=[];", "function rendre(){\n  var blocs=[];locEsp=vue==='perso-vehicules'?'perso':'location';")
@@ -144,7 +146,7 @@ rep("[tuileTaches('perso'),", "[tuileTaches('perso'),tuileGarage(),")
 rep("['perso',/\\bcap\\b|plan/,'perso-cap'],", "['perso',/m[ée]gane|20 m|utilitaire|v[ée]hicule/,'perso-vehicules'],['perso',/\\bcap\\b|plan/,'perso-cap'],")
 fin = "\nrendre();\ntry{var y=+sessionStorage.getItem(CLE+'-y');if(y){sessionStorage.removeItem(CLE+'-y');window.scrollTo(0,y)}}catch(e){}\n})();"
 assert s.rstrip().endswith(fin.strip()), s[-200:]
-s = s.rstrip()[:-len(fin.strip())] + "\n" + open(extra, encoding='utf-8').read() + open(extra.replace('extra.js', 'periode.js'), encoding='utf-8').read() + open(extra.replace('extra.js', 'jeu.js'), encoding='utf-8').read() + open(extra.replace('extra.js', 'menu.js'), encoding='utf-8').read() + open(extra.replace('extra.js', 'tuto.js'), encoding='utf-8').read() + open(extra.replace('extra.js', 'liens.js'), encoding='utf-8').read() + "\nrendre();\nreturn {rendre:rendre,remplacer:function(e,g){etat=e;GRAINE=g;rendre()},enSaisie:enSaisie,statut:statut,vue:function(){return vue}};\n}\n"
+s = s.rstrip()[:-len(fin.strip())] + "\n" + open(extra, encoding='utf-8').read() + open(extra.replace('extra.js', 'periode.js'), encoding='utf-8').read() + open(extra.replace('extra.js', 'jeu.js'), encoding='utf-8').read() + open(extra.replace('extra.js', 'menu.js'), encoding='utf-8').read() + open(extra.replace('extra.js', 'tuto.js'), encoding='utf-8').read() + open(extra.replace('extra.js', 'liens.js'), encoding='utf-8').read() + open(extra.replace('extra.js', 'parametres.js'), encoding='utf-8').read() + "\nrendre();\nreturn {rendre:rendre,remplacer:function(e,g){etat=e;GRAINE=g;rendre()},enSaisie:enSaisie,statut:statut,vue:function(){return vue}};\n}\n"
 import re as _re
 s = _re.sub(r"etat\.location(?=\.(?:flotte|resas)\b)", "LOC()", s)
 open(out + '/moteur.js', 'w', encoding='utf-8').write("/* Généré par scripts/porter.py à partir de l'ancien sas. Ne pas modifier à la main. */\n/* eslint-disable */\n// @ts-nocheck\n" + s)

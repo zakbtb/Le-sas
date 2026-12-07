@@ -1,0 +1,20 @@
+# Suite des retouches du moteur : Paramètres, Stock, Inventaire. Lu par porter.py (rep et s viennent de lui).
+rep("'gcs-stock':pStock,'gcs-tarifs':pTarifs,", "'gcs-stock':pStockSoc,'gcs-tarifs':pTarifs,")
+rep("    tuile({vers:'gcs-stock',nom:'Stock',texte:'Catalogue de 698 articles prêt pour Tilko, à compléter.',tag:'En cours'}),\n    tuileTarifs()\n  ])];",
+    "    tuileStock('gcs'),\n    tuileTarifs(),\n    tuileInv('gcs'),\n    tuileParam('gcs')\n  ])];")
+rep("    tuile({vers:'marche-boutique',nom:'Boutique',", "    tuileInv('marche'),\n    tuileParam('marche'),\n    tuile({vers:'marche-boutique',nom:'Boutique',")
+rep("    tuile({vers:'martin',nom:'Stock et commandes',texte:'À construire ensemble.',tag:'À brancher'})", "    tuileStock('martin'),\n    tuileInv('martin'),\n    tuileParam('martin')")
+rep("v==='perso-vehicules'||", "v==='perso-vehicules'||v==='martin-stock'||/^(gcs|marche|martin)-(parametres|inventaire)$/.test(v)||")
+rep("  else if(/-taches$/.test(vue))",
+    "  else if(/-parametres$/.test(vue))blocs.push(h('div',{class:'panel'},enrichir(vue,pParametres())));\n"
+    "  else if(/-inventaire$/.test(vue))blocs.push(h('div',{class:'panel'},enrichir(vue,pInventaire())));\n"
+    "  else if(vue==='martin-stock')blocs.push(h('div',{class:'panel'},enrichir(vue,pStockSoc())));\n"
+    "  else if(/-taches$/.test(vue))")
+rep("'gcs-stock':'Stock','gcs-tarifs':'Tarifs',",
+    "'gcs-stock':'Stock','gcs-tarifs':'Tarifs','gcs-parametres':'Paramètres GCS','gcs-inventaire':'Inventaire GCS','marche-parametres':'Paramètres Marché','marche-inventaire':'Inventaire Marché','martin-stock':'Stock Martin Market','martin-parametres':'Paramètres Martin Market','martin-inventaire':'Inventaire Martin Market',")
+rep("h('p',{class:'accroche',text:'« Bonjour, Zakarya de GCS à Montpellier. Je répare les téléphones des entreprises : je passe les récupérer, je les rends sous 24 heures, avec un téléphone de prêt. Vous avez combien de téléphones dans l\\'équipe ? »'})",
+    "h('p',{class:'accroche',text:accrocheGcs()})")
+rep("h('ul',{class:'offre'},['Demande la personne qui gère les téléphones de l\\'équipe.','Prix du site, collecte et retour offerts dès 2 téléphones.','Une seule facture en fin de mois, téléphone de prêt inclus.','S\\'il hésite : moins 10 % à partir de 5 réparations dans le mois.','Propose un diagnostic gratuit de tous leurs téléphones, sur place.'].map(",
+    "h('ul',{class:'offre'},offreGcs().map(")
+rep("blocs.push(h('div',{class:'regles'},[h('p',{},[h('b',{text:'Retour garantie : '}),'refait sans prime.']),h('p',{},[h('b',{text:'Non réparé : '}),'pas de prime.']),h('p',{},[h('b',{text:'Barème : '}),'proposition de départ, pas encore validée avec le réparateur.'])]));",
+    "blocs.push(blocRegles());")

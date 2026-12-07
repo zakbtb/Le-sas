@@ -69,7 +69,7 @@ function pTarifs(){
 }
 
 /* ---------- vendeur : les articles du tarif paient la prime de la table, le reste paie la commission sur la marge ---------- */
-var TYPES_HT=[['Réparation amenée',36],['Téléphone vendu',0],['Autre',0]];
+var TYPES_HT=[['Téléphone vendu',0],['Autre',0]];
 function primesJour(k){var t=0;VD().ventes.forEach(function(v){if(v.date===k&&v.tarif)t+=nb(v.prime)});return t}
 function primesEntre(a,b){var t=0;for(var k=a;k<=b;k=decale(k,1))t+=primesJour(k);return t}
 function gainVendeurJour(k){return com(margeVendeurJour(k))+primesJour(k)}

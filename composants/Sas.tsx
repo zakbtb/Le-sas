@@ -97,6 +97,12 @@ export default function Sas() {
         deconnexion: () => sb.auth.signOut(),
         monEmail: (email: string) => equipe({ action: 'email', email }),
         emailDe: (id: string, email: string) => equipe({ action: 'email', id, email }),
+        scanner: async (video: HTMLVideoElement, surCode: (code: string) => void) => {
+          const { BrowserMultiFormatReader } = await import('@zxing/browser')
+          const lecteur = new BrowserMultiFormatReader()
+          const c = await lecteur.decodeFromConstraints({ video: { facingMode: { ideal: 'environment' } } }, video, (r) => { if (r) surCode(r.getText()) })
+          return () => c.stop()
+        },
         reglage: (langue: string | null, tuto: boolean | null) => ok(sb.rpc('mon_reglage', { p_langue: langue, p_tuto: tuto })),
         photoUrl: async (chemin: string) => { const { data, error } = await sb.storage.from('flotte').createSignedUrl(chemin, 3600); if (error) throw new Error(error.message); return data.signedUrl },
         photoEnvoyer: async (id: string, image: Blob) => { const chemin = id + '-' + Date.now() + '.jpg'; const { error } = await sb.storage.from('flotte').upload(chemin, image, { contentType: 'image/jpeg' }); if (error) throw new Error(error.message); return chemin },
