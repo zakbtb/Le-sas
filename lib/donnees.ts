@@ -12,6 +12,7 @@ export type Tout = {
 const MARQUES = ['gcs', 'marche', 'martin', 'location']
 const d = (v: any) => v || ''
 const nul = (v: any) => (v === '' || v === undefined ? null : v)
+const nulnum = (v: any) => (v === '' || v == null ? null : num(v))
 const num = (v: any) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0 }
 
 async function lire(table: string, ordre?: string, desc = false): Promise<L[]> {
@@ -25,13 +26,14 @@ export async function charger(uid: string): Promise<Tout | null> {
   const { data: profil } = await sb.from('profils').select('*').eq('id', uid).maybeSingle()
   if (!profil) return null
   const [mesDroits, taches, boites, reglages, primes, aJours, aLignes, clients, colis, sJours, sTaches, sCoches, ventes, rachats, fours, produits,
-    factures, courses, vRayon, pEquipe, pCreneaux, releves, pSem, pTaches, vehicules, resas, prev, prevNotes, equipe, roles, pages, droitsTous] = await Promise.all([
+    factures, courses, vRayon, pEquipe, pCreneaux, releves, pSem, pTaches, vehicules, resas, prev, prevNotes, equipe, roles, pages, droitsTous, tarifsTout, tarifsVente] = await Promise.all([
     lire('droits'), lire('taches', 'cree_le'), lire('boites', 'ordre'), lire('reglages'), lire('atelier_primes', 'ordre'), lire('atelier_jours', 'date', true),
     lire('atelier_lignes', 'ordre'), lire('clients', 'cree_le'), lire('colis', 'cree_le'), lire('stag_jours', 'jour'), lire('stag_taches', 'ordre'), lire('stag_coches'),
     lire('ventes', 'cree_le'), lire('rachats', 'cree_le'), lire('fournisseurs', 'ordre'), lire('produits', 'ordre'), lire('factures', 'cree_le'), lire('courses', 'cree_le'),
     lire('ventes_rayon', 'date', true), lire('planning_equipe', 'ordre'), lire('planning_creneaux'), lire('releves', 'date', true), lire('plan_semaines', 'ordre'),
     lire('plan_taches', 'ordre'), lire('vehicules', 'ordre'), lire('reservations', 'cree_le'), lire('previsions'), lire('previsions_notes'),
     lire('profils', 'nom'), lire('roles', 'nom'), lire('pages', 'ordre'), lire('droits'),
+    lire('gcs_tarifs', 'ordre'), sb.rpc('tarifs_vente').then((r: any) => (r.error ? [] : r.data || [])),
   ])
   const droits: Record<string, Droit> = {}
   mesDroits.filter((x) => x.profil_id === uid).forEach((x) => { droits[x.page_id] = { niveau: x.niveau, portee: x.portee } })
@@ -87,6 +89,9 @@ export async function charger(uid: string): Promise<Tout | null> {
       flotte: vehicules.filter((v) => v.espace === 'perso').map((v) => ({ id: v.id, nom: v.nom, cat: v.cat, detail: v.detail, prix: v.prix, etat: v.etat, note: v.note, photo: v.photo || '', plaque: v.plaque || '' })),
       resas: resas.filter((r) => r.espace === 'perso').map((r) => ({ id: r.id, veh: r.veh_nom, client: r.client, debut: d(r.debut), fin: d(r.fin), montant: num(r.montant), paye: r.paye, _par: r.cree_par })),
     },
+    tarifs: tarifsTout.length
+      ? tarifsTout.map((t) => ({ id: t.id, nom: t.nom, famille: t.famille, pa: t.pa, pv: t.pv, prime: num(t.prime), statut: t.statut, note: t.note || '', ordre: t.ordre }))
+      : (tarifsVente as L[]).map((t) => ({ id: t.id, nom: t.nom, famille: t.famille, pv: t.pv, prime: num(t.prime), statut: t.statut, ordre: t.ordre, _lu: true })),
     prev: prevO,
     vendeur: {
       taux: profil.role_id !== 'patron' && profil.taux_commission != null ? num(profil.taux_commission) : regl('vendeur.taux', 0),
@@ -140,6 +145,7 @@ const TABLES: Table[] = [
   { nom: 'stag_coches', cles: ['jour', 'tache_id'], page: 'gcs-stagiaires', moi: true, lignes: (e) => Object.keys(e.stagiaires.fait).filter((k) => e.stagiaires.fait[k]).map((k) => ({ jour: k.split('|')[0], tache_id: k.split('|')[1] })) },
   { nom: 'ventes', cles: ['id'], page: 'gcs-vendeur', moi: true, lignes: (e, moi) => e.vendeur.ventes.map((v: L) => { if (v._v === undefined) v._v = moi; return { id: v.id, vendeur_id: v._v, date: v.date, quoi: d(v.quoi), type: v.type, marge: num(v.marge) } }) },
   { nom: 'rachats', cles: ['id'], page: 'gcs-rachats', moi: true, lignes: (e, moi) => e.vendeur.rachats.map((r: L) => { if (r._v === undefined) r._v = moi; return { id: r.id, vendeur_id: r._v, date: r.date, modele: r.modele, qui: d(r.qui), prix: num(r.prix), plafond: num(r.plafond), statut: r.statut, revente: num(r.revente), date_vente: nul(r.dateVente) } }) },
+  { nom: 'gcs_tarifs', cles: ['id'], page: 'gcs-tarifs', lignes: (e) => (e.tarifs || []).filter((t: L) => !t._lu).map((t: L) => ({ id: t.id, nom: t.nom, famille: t.famille, pa: nulnum(t.pa), pv: nulnum(t.pv), prime: num(t.prime), statut: t.statut, note: nul(t.note), ordre: t.ordre })) },
   { nom: 'fournisseurs', cles: ['id'], page: 'marche-fours', lignes: (e) => e.marche.fours.map((f: L, i: number) => ({ id: f.id, nom: f.nom, rayon: f.rayon, prix: num(f.prix), qualite: num(f.qualite), fiab: num(f.fiab), repere: d(f.repere), note: d(f.note), contact: d(f.contact), ordre: i + 1 })) },
   { nom: 'produits', cles: ['id'], page: 'marche-produits', lignes: (e) => e.marche.produits.map((p: L, i: number) => ({ id: p.id, nom: p.nom, rayon: p.rayon, fournisseur_id: e.marche.fours.find((f: L) => f.nom === p.four)?.id || null, four_nom: p.four || 'Autre', pa: num(p.pa), pv: num(p.pv), stock: num(p.stock), u: p.u || 'kg', ordre: i + 1 })) },
   { nom: 'factures', cles: ['id'], page: 'marche-achats', lignes: (e) => e.marche.factures.map((f: L) => ({ id: f.id, fournisseur_id: e.marche.fours.find((x: L) => x.nom === f.four)?.id || null, four_nom: f.four || 'Autre', num: d(f.num), date: nul(f.date), montant: num(f.montant), paye: !!f.paye, note: d(f.note) })) },

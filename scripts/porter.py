@@ -132,6 +132,10 @@ rep("[['previsions','Prévisionnel'],", "[['evolution','Mon évolution'],['previ
 rep("  return [h('div',{class:'deux'},[h('div',{class:'col'},[ajoutTache('gcs',null,'Une tâche à ne pas oublier',true),prio]),g]),", "  return [carteJeu(),h('div',{class:'deux'},[h('div',{class:'col'},[ajoutTache('gcs',null,'Une tâche à ne pas oublier',true),prio]),g]),")
 # Mes véhicules passent dans l'espace Perso : même page, autre liste.
 rep("v==='perso-cap'||", "v==='perso-cap'||v==='perso-vehicules'||")
+rep("/^gcs-(jour|fond|appels|stats|stock|atelier)$/", "/^gcs-(jour|fond|appels|stats|stock|atelier|tarifs)$/")
+rep("'gcs-stock':pStock,", "'gcs-stock':pStock,'gcs-tarifs':pTarifs,")
+rep("'gcs-stock':'Stock',", "'gcs-stock':'Stock','gcs-tarifs':'Tarifs',")
+rep("tag:'En cours'})\n  ])];", "tag:'En cours'}),\n    tuileTarifs()\n  ])];")
 rep("'location-flotte':pFlotte,", "'location-flotte':pFlotte,'perso-vehicules':pMesVehicules,")
 rep("'perso-cap':'Cap 31 décembre',", "'perso-cap':'Cap 31 décembre','perso-vehicules':'Mes véhicules',")
 rep("function rendre(){\n  var blocs=[];", "function rendre(){\n  var blocs=[];locEsp=vue==='perso-vehicules'?'perso':'location';")

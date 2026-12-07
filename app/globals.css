@@ -499,3 +499,7 @@ img,svg,video,canvas{max-width:100%}
 .tu-l button[aria-pressed=true]{background:#FFD23F;color:#1b1500;border-color:transparent}
 .tu-b{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:6px}
 @media (prefers-reduced-motion:reduce){#tuto,.tu-boite{animation:none}}
+
+/* tarifs */
+.g3t{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.g3t label{min-width:0}
