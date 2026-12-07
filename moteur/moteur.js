@@ -2597,7 +2597,7 @@ function pJarvis(){
   function envoyer(ev){if(ev)ev.preventDefault();var t=q.value.trim();if(!t){err.textContent='Écris ta question.';return}if(jvAttend||!marche)return;
     var avant=jvFil.filter(function(m){return !m.erreur}).slice(-6).map(function(m){return {role:m.role,texte:m.texte}});
     jvFil.push({role:'user',texte:t});jvBrouillon='';jvAttend=true;rendre();
-    ctx.api.jarvis(t,mag==='tous'?null:mag,avant).then(function(r){jvFil.push({role:'assistant',texte:r.texte,sources:r.sources,taches:r.taches,lu:r.lu_le});jvReste=r.reste;jvAttend=false;if(vue==='jarvis')rendre()},
+    ctx.api.jarvis(t,mag==='tous'?null:mag,avant).then(function(r){jvFil.push({role:'assistant',texte:String(r.texte||'').replace(/\*\*/g,'').replace(/^#+\s*/gm,''),sources:r.sources,taches:r.taches,lu:r.lu_le});jvReste=r.reste;jvAttend=false;if(vue==='jarvis')rendre()},
       function(e){jvFil.push({role:'assistant',texte:e&&e.message||'Jarvis n\'a pas pu répondre.',erreur:true});jvAttend=false;if(vue==='jarvis')rendre()})}
   blocs.push(h('form',{class:'card form',onsubmit:envoyer},[h('label',{},['Ta question',q]),h('button',{class:'btn',type:'submit',text:jvAttend?'Jarvis cherche…':'Demander à Jarvis'}),err,
     h('p',{class:'note2',text:'Jarvis lit, il ne change rien. Il n\'a ni les noms des clients ni les numéros de téléphone.'}),
