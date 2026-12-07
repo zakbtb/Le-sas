@@ -54,7 +54,7 @@ export async function charger(uid: string): Promise<Tout | null> {
   pCreneaux.forEach((c) => { if (semaine[c.personne_id]) semaine[c.personne_id][c.jour] = c.code })
   const prevO: L = {}
   MARQUES.forEach((e) => {
-    const ligne = (sc: string) => { const p = prev.find((x) => x.espace === e && x.scenario === sc); return { ca: num(p?.ca), marge: num(p?.marge), charges: num(p?.charges), part: num(p?.part) } }
+    const ligne = (sc: string) => { const p = prev.find((x) => x.espace === e && x.scenario === sc); return { ca: num(p?.ca), marge: num(p?.marge), charges: num(p?.charges), part: num(p?.part), impots: num(p?.impots), fixe: num(p?.fixe), mode: p?.mode || 'part', mois: num(p?.mois) } }
     prevO[e] = { reel: ligne('reel'), cible: ligne('cible'), note: d(prevNotes.find((x) => x.espace === e)?.note) }
   })
   const faitPlan = (plan: string) => { const o: L = {}; pTaches.filter((t) => t.plan === plan && t.fait).forEach((t) => { o[t.id] = true }); return o }
@@ -68,7 +68,7 @@ export async function charger(uid: string): Promise<Tout | null> {
   const sT = (t: L) => ({ id: t.id, t: t.texte, qui: t.qui, _a: t.ancien_id })
 
   const etat: L = {
-    taches: taches.map((t) => ({ id: t.id, t: t.texte, type: t.type, esp: t.espace, imp: t.importance, fait: t.fait, date: t.date, faitLe: d(t.fait_le), ...(t.outil ? { outil: t.outil } : {}), assigne: t.assigne_a, _par: t.modifie_par || t.cree_par })),
+    taches: taches.map((t) => ({ id: t.id, t: t.texte, type: t.type, esp: t.espace, imp: t.importance, fait: t.fait, date: t.date, faitLe: d(t.fait_le), ...(t.outil ? { outil: t.outil } : {}), assigne: t.assigne_a, gain: t.gain == null ? null : num(t.gain), _fp: t.fait_par, _par: t.modifie_par || t.cree_par })),
     boites: boites.map((b) => ({ id: b.id, nom: b.nom, cat: b.cat, tel: b.tel, statut: b.statut, contact: b.contact, nb: b.nb, note: b.note, rappel: d(b.rappel), der: d(b.der) })),
     atelier: { fixe: regl('atelier.fixe', 0), pct: regl('atelier.pct', 0), primes: primes.map((p) => ({ id: p.id, nom: p.nom, prime: num(p.prime) })), parRep, jours: {} },
     marche: {
@@ -113,7 +113,7 @@ const pageTache = (esp: string, type: string) => (esp === 'gcs' ? (type === 'fon
 const uuid = () => crypto.randomUUID()
 
 const TABLES: Table[] = [
-  { nom: 'taches', cles: ['id'], page: (r) => pageTache(r.espace, r.type), moi: true, lignes: (e) => e.taches.map((t: L) => ({ id: t.id, texte: t.t, espace: t.esp, type: t.type || 'tache', importance: t.imp, fait: !!t.fait, date: t.date, fait_le: nul(t.faitLe), outil: nul(t.outil), assigne_a: nul(t.assigne) })) },
+  { nom: 'taches', cles: ['id'], page: (r) => pageTache(r.espace, r.type), moi: true, lignes: (e) => e.taches.map((t: L) => ({ id: t.id, texte: t.t, espace: t.esp, type: t.type || 'tache', importance: t.imp, fait: !!t.fait, date: t.date, fait_le: nul(t.faitLe), outil: nul(t.outil), assigne_a: nul(t.assigne), gain: t.gain == null || t.gain === '' ? null : num(t.gain) })) },
   { nom: 'boites', cles: ['id'], page: 'gcs-appels', lignes: (e) => e.boites.map((b: L, i: number) => ({ id: b.id, nom: b.nom, cat: b.cat, tel: d(b.tel), statut: b.statut, contact: d(b.contact), nb: d(b.nb), note: d(b.note), rappel: nul(b.rappel), der: nul(b.der), ordre: i + 1 })) },
   { nom: 'reglages', cles: ['cle'], page: (r) => r.page_id, lignes: (e) => [
     { cle: 'atelier.fixe', valeur: num(e.atelier.fixe), page_id: 'gcs-atelier' }, { cle: 'atelier.pct', valeur: num(e.atelier.pct), page_id: 'gcs-atelier' },
@@ -153,7 +153,7 @@ const TABLES: Table[] = [
     return { id: t.id, plan: t.plan, ancien_id: t.ancien_id, semaine_id: t.semaine_id, texte: t.texte, ordre: t.ordre, fait: f, fait_le: f ? t.fait_le || new Date().toISOString().slice(0, 10) : null } }) },
   { nom: 'vehicules', cles: ['id'], page: (r: L) => (r.espace === 'perso' ? 'perso-vehicules' : 'location-flotte'), lignes: (e) => [['location', e.location.flotte, 0], ['perso', e.garage?.flotte || [], 100]].flatMap(([esp, liste, base]: any) => liste.map((v: L, i: number) => ({ id: v.id, espace: esp, nom: v.nom, cat: d(v.cat), detail: d(v.detail), prix: d(v.prix), etat: v.etat, note: d(v.note), photo: v.photo || '', plaque: v.plaque || '', ordre: base + i + 1 }))) },
   { nom: 'reservations', cles: ['id'], page: (r: L) => (r.espace === 'perso' ? 'perso-vehicules' : 'location-resas'), lignes: (e) => [['location', e.location], ['perso', e.garage || { flotte: [], resas: [] }]].flatMap(([esp, g]: any) => g.resas.map((r: L) => ({ id: r.id, espace: esp, vehicule_id: g.flotte.find((v: L) => v.nom === r.veh)?.id || null, veh_nom: d(r.veh), client: r.client, debut: r.debut, fin: nul(r.fin), montant: num(r.montant), paye: !!r.paye }))) },
-  { nom: 'previsions', cles: ['espace', 'scenario'], page: 'previsions', lignes: (e) => MARQUES.flatMap((m) => ['reel', 'cible'].map((sc) => ({ espace: m, scenario: sc, ca: num(e.prev[m][sc].ca), marge: num(e.prev[m][sc].marge), charges: num(e.prev[m][sc].charges), part: num(e.prev[m][sc].part) }))) },
+  { nom: 'previsions', cles: ['espace', 'scenario'], page: 'previsions', lignes: (e) => MARQUES.flatMap((m) => ['reel', 'cible'].map((sc) => ({ espace: m, scenario: sc, ca: num(e.prev[m][sc].ca), marge: num(e.prev[m][sc].marge), charges: num(e.prev[m][sc].charges), part: num(e.prev[m][sc].part), impots: num(e.prev[m][sc].impots), fixe: num(e.prev[m][sc].fixe), mode: e.prev[m][sc].mode || 'part', mois: num(e.prev[m][sc].mois) }))) },
 ]
 
 type Photo = Map<string, Map<string, string>>

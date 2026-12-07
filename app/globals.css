@@ -368,3 +368,49 @@ button.stat.choisi{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)
 .veh .vajout input{position:absolute;width:1px;height:1px;opacity:0}
 .veh .vajout:focus-within{outline:2px solid var(--texte,#fff);outline-offset:3px}
 @media (min-width:700px){.veh .vphoto{aspect-ratio:16/9}}
+
+/* Le jeu : niveau, points, série, fête quand on coche */
+.card.jeu{display:grid;gap:14px;position:relative;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 26%,var(--carte)),var(--carte) 62%)}
+.card.jeu::before{content:"";position:absolute;inset:-40% -20% auto auto;width:60%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--accent-t) 30%,transparent),transparent 70%);animation:jeu-halo 6s ease-in-out infinite alternate;pointer-events:none}
+.card.jeu>*{position:relative}
+.jeu-h{display:flex;gap:14px;align-items:center}
+.jeu-n{flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent-t),var(--accent),var(--accent-t));box-shadow:0 0 0 5px rgba(255,255,255,.08),0 8px 26px rgba(0,0,0,.35);animation:jeu-pouls 2.6s ease-in-out infinite}
+.jeu-n b{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--carte);font-size:30px;font-weight:800;font-family:var(--f-titre);color:var(--accent-t)}
+.jeu-t{flex:1;min-width:0}
+.jeu-p{margin:0;font-size:17px;color:var(--doux)}.jeu-p b{font-size:34px;font-weight:800;font-family:var(--f-titre);color:var(--texte,inherit);font-variant-numeric:tabular-nums}
+.jg i{transition:width 1.1s cubic-bezier(.2,.8,.2,1);background:linear-gradient(90deg,var(--accent),var(--accent-t));position:relative;overflow:hidden}
+.jg i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-100%);animation:jeu-brille 2.4s ease-in-out infinite}
+.jeu-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.jeu-s{background:rgba(255,255,255,.07);border-radius:16px;padding:12px;display:grid;gap:2px;animation:jeu-entre .5s both}
+.jeu-s:nth-child(2){animation-delay:.08s}.jeu-s:nth-child(3){animation-delay:.16s}.jeu-s:nth-child(4){animation-delay:.24s}
+.jeu-s b{font-size:28px;font-weight:800;font-family:var(--f-titre);font-variant-numeric:tabular-nums;line-height:1.1}
+.jeu-s span{font-size:13px;color:var(--doux)}
+.jeu-s.or b,.jeu-or .grand-v{color:#FFD23F}
+.jeu-hero .jg{margin-top:12px}
+.jeu-st{animation:jeu-entre .5s both}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.badge{border-radius:16px;padding:12px;display:grid;gap:3px;background:rgba(255,255,255,.05);border:1px dashed var(--trait);opacity:.55}
+.badge.ok{opacity:1;border:1px solid var(--accent-t);background:color-mix(in srgb,var(--accent) 22%,transparent);animation:jeu-entre .5s both}
+.badge b{font-weight:800}.badge small{color:var(--doux);font-size:13px}
+.tache .gain{flex:none;border:0;border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;font-weight:800;background:#FFD23F;color:#1b1500;cursor:pointer}
+.tache .gain.vide{background:transparent;color:var(--doux);border:1px dashed var(--trait);font-weight:500}
+.tache span.gain{cursor:default}
+.tache.paye{box-shadow:inset 4px 0 0 #FFD23F}
+.gain-l{gap:8px;flex-wrap:wrap}
+.pv-o{margin-top:10px}
+.fete{position:fixed;inset:0;z-index:999;pointer-events:none;display:grid;place-items:center;overflow:hidden;transition:opacity .4s}
+.fete.part{opacity:0}
+.fete-b{display:grid;gap:4px;justify-items:center;text-align:center;padding:18px 26px;border-radius:26px;background:rgba(10,10,20,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);color:#fff;animation:fete-pop .5s cubic-bezier(.2,1.6,.4,1) both}
+.fete-b b{font-size:34px;font-weight:800;font-family:var(--f-titre)}
+.fete-b span{font-size:20px;font-weight:800;color:#FFD23F}
+.fete-b strong{font-size:22px;color:#3EE6A8}
+.fete.haut .fete-b{padding:26px 34px}
+.fete .conf{position:absolute;top:-14px;width:10px;height:16px;border-radius:3px;animation:fete-tombe 1.6s cubic-bezier(.3,.6,.5,1) both}
+@keyframes fete-pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes fete-tombe{from{transform:translate(0,0) rotate(0)}to{transform:translate(var(--dx),105vh) rotate(var(--r))}}
+@keyframes jeu-entre{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+@keyframes jeu-pouls{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes jeu-brille{0%,55%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+@keyframes jeu-halo{from{transform:translate(0,0) scale(1)}to{transform:translate(-12%,10%) scale(1.2)}}
+@media (prefers-reduced-motion:reduce){.card.jeu::before,.jeu-n,.jg i::after,.jeu-s,.jeu-st,.badge.ok,.fete-b,.fete .conf{animation:none}.jg i{transition:none}}
+.tache>label{min-width:min(100%,300px)}
