@@ -101,6 +101,14 @@ export default function Sas() {
         },
         agentsGeneral: (champs: any) => ok(sb.from('agents_general').update(champs).eq('id', 1)),
         agentActif: (agent: string, espace: string, actif: boolean) => ok(sb.from('agents_reglages').update({ actif }).eq('agent', agent).eq('espace', espace)),
+        jarvis: async (question: string, espace: string | null, avant: any[]) => {
+          const { data } = await sb.auth.getSession()
+          const r = await fetch('/api/jarvis', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (data.session?.access_token || '') }, body: JSON.stringify({ question, espace, avant }) })
+          const j = await r.json().catch(() => ({}))
+          if (!r.ok) throw new Error(j.message || 'Jarvis n\'a pas pu répondre.')
+          return j
+        },
+        agentsEtat: async () => { const { data } = await sb.from('agents_reglages').select('agent, espace, actif'); const g = await sb.from('agents_general').select('tout_coupe, questions_par_jour').eq('id', 1).maybeSingle(); return { reglages: data || [], general: g.data } },
         monMotDePasse: (password: string) => ok(sb.auth.updateUser({ password })),
         deconnexion: () => sb.auth.signOut(),
         monEmail: (email: string) => equipe({ action: 'email', email }),

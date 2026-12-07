@@ -31,6 +31,7 @@ function permis(v){
   if(v==='accueil')return true;
   if(v==='equipe'||v==='journal'||v==='agents')return ctx.patron;
   if(v==='compte'||v==='evolution')return true;
+  if(v==='jarvis')return mesMags().length>0;
   if(/^(gcs|marche|martin|location|perso)$/.test(v))return ctx.patron||ctx.pages.some(function(p){return p.split('-')[0]===v&&niv(p)>0});
   return niv(v)>0;
 }
@@ -52,7 +53,7 @@ var AUJ=cle(new Date());
 var jour=AUJ;
 var vue='accueil';
 function vueValide(v){return permis(v)&&vueValide0(v)}
-function vueValide0(v){return v==='agents'||v==='equipe'||v==='journal'||v==='compte'||v==='evolution'||v==='accueil'||v==='previsions'||v==='perso-cap'||v==='perso-vehicules'||v==='martin-stock'||/^(gcs|marche|martin)-(parametres|inventaire)$/.test(v)||v==='marche-planning'||/^gcs-(vendeur|rachats|clients|colis|stagiaires)$/.test(v)||/^(gcs|marche|martin|location|perso)$/.test(v)||/^gcs-(jour|fond|appels|stats|stock|atelier|tarifs)$/.test(v)||/^marche-(fours|produits|achats|argent|boutique)$/.test(v)||/^martin-(releve|plan)$/.test(v)||/^location-(flotte|resas)$/.test(v)||/^(marche|martin|location|perso)-taches$/.test(v)}
+function vueValide0(v){return v==='agents'||v==='jarvis'||v==='equipe'||v==='journal'||v==='compte'||v==='evolution'||v==='accueil'||v==='previsions'||v==='perso-cap'||v==='perso-vehicules'||v==='martin-stock'||/^(gcs|marche|martin)-(parametres|inventaire)$/.test(v)||v==='marche-planning'||/^gcs-(vendeur|rachats|clients|colis|stagiaires)$/.test(v)||/^(gcs|marche|martin|location|perso)$/.test(v)||/^gcs-(jour|fond|appels|stats|stock|atelier|tarifs)$/.test(v)||/^marche-(fours|produits|achats|argent|boutique)$/.test(v)||/^martin-(releve|plan)$/.test(v)||/^location-(flotte|resas)$/.test(v)||/^(marche|martin|location|perso)-taches$/.test(v)}
 try{
   var hv=(location.hash||'').slice(1), sv=sessionStorage.getItem(CLE+'-vue');
   if(vueValide(hv))vue=hv;else if(sv&&vueValide(sv))vue=sv;
@@ -139,6 +140,7 @@ function rendre(){
   else if(vue==='equipe')blocs.push(h('div',{class:'panel'},pEquipe()));
   else if(vue==='journal')blocs.push(h('div',{class:'panel'},pJournal()));
   else if(vue==='agents')blocs.push(h('div',{class:'panel'},pAgents()));
+  else if(vue==='jarvis')blocs.push(h('div',{class:'panel'},pJarvis()));
   else if(vue==='compte')blocs.push(h('div',{class:'panel'},pCompte()));
   else if(vue==='evolution')blocs.push(h('div',{class:'panel'},pEvolution()));
   else if(/-parametres$/.test(vue))blocs.push(h('div',{class:'panel'},enrichir(vue,pParametres())));
@@ -160,7 +162,7 @@ function rendre(){
 function entete0(esp){
   var d=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   var haut=h('div',{class:'haut'},[]);
-  if(esp==='equipe'||esp==='journal'||esp==='compte'||esp==='agents'){haut.appendChild(h('button',{class:'retour',type:'button','aria-label':'Retour',text:'‹',onclick:function(){aller('accueil')}}));haut.appendChild(h('h1',{class:'sas',text:{equipe:'Équipe et droits',journal:'Journal',compte:'Mon compte',agents:'Agents'}[esp]}))}
+  if(esp==='equipe'||esp==='journal'||esp==='compte'||esp==='agents'||esp==='jarvis'){haut.appendChild(h('button',{class:'retour',type:'button','aria-label':'Retour',text:'‹',onclick:function(){aller('accueil')}}));haut.appendChild(h('h1',{class:'sas',text:{equipe:'Équipe et droits',journal:'Journal',compte:'Mon compte',agents:'Agents',jarvis:'Jarvis'}[esp]}))}
   else if(vue==='accueil'){
     haut.appendChild(h('div',{},[h('h1',{class:'sas',text:'Le sas'}),h('p',{class:'sous',text:d})]));
   }else{
@@ -171,7 +173,7 @@ function entete0(esp){
   }
   var nav=h('nav',{class:'bandeau','aria-label':'Espaces'},[h('button',{type:'button',text:'Accueil','aria-current':String(vue==='accueil'),onclick:function(){aller('accueil')}})].concat(ESPACES.filter(function(e){return permis(e[0])}).map(function(e){
     return h('button',{type:'button',text:e[1],'aria-current':String(esp===e[0]),onclick:function(){aller(e[0])}});
-  })).concat([['evolution','Mon évolution'],['previsions','Prévisionnel'],['equipe','Équipe'],['journal','Journal'],['agents','Agents'],['compte',ctx.profil.nom]].filter(function(x){return permis(x[0])}).map(function(x){return h('button',{type:'button',text:x[1],'aria-current':String(vue===x[0]),onclick:function(){aller(x[0])}})})));
+  })).concat([['evolution','Mon évolution'],['previsions','Prévisionnel'],['equipe','Équipe'],['jarvis','Jarvis'],['journal','Journal'],['agents','Agents'],['compte',ctx.profil.nom]].filter(function(x){return permis(x[0])}).map(function(x){return h('button',{type:'button',text:x[1],'aria-current':String(vue===x[0]),onclick:function(){aller(x[0])}})})));
   return h('header',{class:'cadre'},[haut,nav]);
 }
 function tuile(o){
@@ -1902,7 +1904,7 @@ function pagesDe(esp){
   return ctx.pagesListe().filter(function(p){return p.espace===esp&&vueValide(p.id)}).sort(function(a,b){return a.ordre-b.ordre});
 }
 function autresPages(){
-  return [['evolution','Mon évolution'],['previsions','Prévisionnel'],['equipe','Équipe et droits'],['journal','Journal'],['agents','Agents'],['compte','Mon compte']].filter(function(x){return permis(x[0])});
+  return [['evolution','Mon évolution'],['jarvis','Jarvis'],['previsions','Prévisionnel'],['equipe','Équipe et droits'],['journal','Journal'],['agents','Agents'],['compte','Mon compte']].filter(function(x){return permis(x[0])});
 }
 function arbre(surClic,filtre){
   var f=(filtre||'').toLowerCase().trim(), blocs=[];
@@ -2561,6 +2563,45 @@ function pAgents(){
     sj.appendChild(h('div',{class:'fac'},[h('div',{class:'hd'},[h('div',{class:'mo'},[(nomsA[l.agent]||l.agent)+' · '+(l.espace?SOCS[l.espace]:'Tous magasins'),h('small',{text:[l.action,l.profil_id?(noms[l.profil_id]||'Compte supprimé'):null,l.statut!=='ok'?l.statut:null,eur(Math.round(nb(l.cout)*10000)/10000)].filter(Boolean).join(' · ')})]),
       h('span',{class:'pr zero0',text:q.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',timeZone:'Europe/Paris'})+' '+q.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'})})])]))});
   blocs.push(sj);
+  return blocs;
+}
+
+/* ---------- Jarvis : la page de questions ---------- */
+var jvFil=[], jvAttend=false, jvEtat=null, jvCharge=false, jvReste=null, jvBrouillon='';
+function pJarvis(){
+  if(!jvCharge){jvCharge=true;ctx.api.agentsEtat().then(function(r){jvEtat=r;if(vue==='jarvis')rendre()},function(){jvEtat={reglages:[],general:null};if(vue==='jarvis')rendre()})}
+  var mags=mesMags(), mag=magFiltre();if(mags.length===1)mag=mags[0];else if(mag!=='tous'&&mags.indexOf(mag)<0)mag='tous';
+  var allumes=jvEtat?jvEtat.reglages.filter(function(r){return r.agent==='jarvis'&&r.actif&&mags.indexOf(r.espace)>=0}).map(function(r){return r.espace}):[];
+  var coupe=jvEtat&&jvEtat.general&&jvEtat.general.tout_coupe, ici=mag==='tous'?allumes.length>0:allumes.indexOf(mag)>=0, marche=jvEtat&&!coupe&&ici;
+  var blocs=[h('section',{class:'hero'},[h('p',{class:'lab',text:'Jarvis'+(mag==='tous'?'':' · '+SOCS[mag])}),h('p',{class:'grand',text:'Pose ta question. Je réponds avec les vraies données du sas, lues à l\'instant.'}),
+    h('p',{class:'det',text:!jvEtat?'…':coupe?'Les agents sont coupés par le patron.':!ici?'Jarvis est éteint pour '+(mag==='tous'?'tes magasins':SOCS[mag])+'.':(jvReste==null?'Je ne vois que ce que tu as le droit de voir.':pl(jvReste,'question restante aujourd\'hui','questions restantes aujourd\'hui')+'.')})])];
+  var fm=filtreMag();if(fm)blocs.push(fm);
+  var fil=h('section',{class:'card jv'},[h('h2',{text:'La discussion'})]);
+  if(!jvFil.length)fil.appendChild(h('p',{class:'vide',text:'Exemples : « Qu\'est-ce qui est sous le seuil ? », « Combien de tâches restent à faire ? », « Quelle est la prime sur un hydrogel ? »'}));
+  jvFil.forEach(function(m){
+    if(m.role==='user'){fil.appendChild(h('p',{class:'jv-q',text:m.texte}));return}
+    var kids=[h('p',{class:'jv-r'+(m.erreur?' err':''),text:m.texte})];
+    if(m.sources&&m.sources.length)kids.push(h('p',{class:'jv-s',text:'Lu le '+jm(m.lu)+' dans : '+m.sources.map(function(s){return s.page+' ('+s.magasin+')'}).join(', ')+'.'}));
+    else if(!m.erreur)kids.push(h('p',{class:'jv-s',text:'Aucune page lue pour cette réponse.'}));
+    (m.taches||[]).forEach(function(t){
+      var peut=tout(pageTache(t.espace,'jour'));
+      kids.push(h('div',{class:'jv-a'},[h('p',{text:'Tâche préparée pour '+SOCS[t.espace]+' : « '+t.texte+' »'}),
+        t.faite?h('p',{class:'note2',text:'Tâche créée.'}):peut?h('button',{class:'btn',type:'button',text:'Créer cette tâche',onclick:function(){etat.taches.push({id:id(),t:t.texte,type:t.espace==='gcs'?'jour':'tache',esp:t.espace,imp:'normal',fait:false,date:AUJ,faitLe:''});t.faite=true;change()}}):h('p',{class:'note2',text:'Tu n\'as pas le droit de créer une tâche ici. Montre-la au gérant.'})]))});
+    fil.appendChild(h('div',{class:'jv-b'},kids));
+  });
+  if(jvAttend)fil.appendChild(h('p',{class:'load',text:'Jarvis lit le sas…'}));
+  blocs.push(fil);
+  var q=h('textarea',{class:'in',rows:'3',placeholder:marche?'Ta question':'Jarvis est éteint','aria-label':'Ta question à Jarvis',maxlength:'1000'});q.value=jvBrouillon;q.disabled=!marche||jvAttend;
+  q.addEventListener('input',function(){jvBrouillon=q.value});
+  var err=h('p',{class:'hint'});
+  function envoyer(ev){if(ev)ev.preventDefault();var t=q.value.trim();if(!t){err.textContent='Écris ta question.';return}if(jvAttend||!marche)return;
+    var avant=jvFil.filter(function(m){return !m.erreur}).slice(-6).map(function(m){return {role:m.role,texte:m.texte}});
+    jvFil.push({role:'user',texte:t});jvBrouillon='';jvAttend=true;rendre();
+    ctx.api.jarvis(t,mag==='tous'?null:mag,avant).then(function(r){jvFil.push({role:'assistant',texte:r.texte,sources:r.sources,taches:r.taches,lu:r.lu_le});jvReste=r.reste;jvAttend=false;if(vue==='jarvis')rendre()},
+      function(e){jvFil.push({role:'assistant',texte:e&&e.message||'Jarvis n\'a pas pu répondre.',erreur:true});jvAttend=false;if(vue==='jarvis')rendre()})}
+  blocs.push(h('form',{class:'card form',onsubmit:envoyer},[h('label',{},['Ta question',q]),h('button',{class:'btn',type:'submit',text:jvAttend?'Jarvis cherche…':'Demander à Jarvis'}),err,
+    h('p',{class:'note2',text:'Jarvis lit, il ne change rien. Il n\'a ni les noms des clients ni les numéros de téléphone.'}),
+    jvFil.length?h('button',{class:'btn sec',type:'button',text:'Effacer la discussion',onclick:function(){jvFil=[];rendre()}}):null]));
   return blocs;
 }
 

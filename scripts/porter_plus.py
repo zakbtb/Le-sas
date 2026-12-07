@@ -26,3 +26,11 @@ rep("  else if(vue==='journal')blocs.push(h('div',{class:'panel'},pJournal()));"
 rep("['journal','Journal'],['compte',ctx.profil.nom]]", "['journal','Journal'],['agents','Agents'],['compte',ctx.profil.nom]]")
 rep("if(esp==='equipe'||esp==='journal'||esp==='compte'){", "if(esp==='equipe'||esp==='journal'||esp==='compte'||esp==='agents'){")
 rep("{equipe:'Équipe et droits',journal:'Journal',compte:'Mon compte'}[esp]", "{equipe:'Équipe et droits',journal:'Journal',compte:'Mon compte',agents:'Agents'}[esp]")
+
+# Page Jarvis (toute personne qui a au moins un des trois magasins)
+rep("  if(v==='compte'||v==='evolution')return true;", "  if(v==='compte'||v==='evolution')return true;\n  if(v==='jarvis')return mesMags().length>0;")
+rep("function vueValide0(v){return v==='agents'||", "function vueValide0(v){return v==='agents'||v==='jarvis'||")
+rep("  else if(vue==='agents')blocs.push(h('div',{class:'panel'},pAgents()));", "  else if(vue==='agents')blocs.push(h('div',{class:'panel'},pAgents()));\n  else if(vue==='jarvis')blocs.push(h('div',{class:'panel'},pJarvis()));")
+rep("['journal','Journal'],['agents','Agents'],['compte',ctx.profil.nom]]", "['jarvis','Jarvis'],['journal','Journal'],['agents','Agents'],['compte',ctx.profil.nom]]")
+rep("if(esp==='equipe'||esp==='journal'||esp==='compte'||esp==='agents'){", "if(esp==='equipe'||esp==='journal'||esp==='compte'||esp==='agents'||esp==='jarvis'){")
+rep("{equipe:'Équipe et droits',journal:'Journal',compte:'Mon compte',agents:'Agents'}[esp]", "{equipe:'Équipe et droits',journal:'Journal',compte:'Mon compte',agents:'Agents',jarvis:'Jarvis'}[esp]")

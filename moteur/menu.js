@@ -5,7 +5,7 @@ function pagesDe(esp){
   return ctx.pagesListe().filter(function(p){return p.espace===esp&&vueValide(p.id)}).sort(function(a,b){return a.ordre-b.ordre});
 }
 function autresPages(){
-  return [['evolution','Mon évolution'],['previsions','Prévisionnel'],['equipe','Équipe et droits'],['journal','Journal'],['agents','Agents'],['compte','Mon compte']].filter(function(x){return permis(x[0])});
+  return [['evolution','Mon évolution'],['jarvis','Jarvis'],['previsions','Prévisionnel'],['equipe','Équipe et droits'],['journal','Journal'],['agents','Agents'],['compte','Mon compte']].filter(function(x){return permis(x[0])});
 }
 function arbre(surClic,filtre){
   var f=(filtre||'').toLowerCase().trim(), blocs=[];

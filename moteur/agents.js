@@ -75,3 +75,42 @@ function pAgents(){
   blocs.push(sj);
   return blocs;
 }
+
+/* ---------- Jarvis : la page de questions ---------- */
+var jvFil=[], jvAttend=false, jvEtat=null, jvCharge=false, jvReste=null, jvBrouillon='';
+function pJarvis(){
+  if(!jvCharge){jvCharge=true;ctx.api.agentsEtat().then(function(r){jvEtat=r;if(vue==='jarvis')rendre()},function(){jvEtat={reglages:[],general:null};if(vue==='jarvis')rendre()})}
+  var mags=mesMags(), mag=magFiltre();if(mags.length===1)mag=mags[0];else if(mag!=='tous'&&mags.indexOf(mag)<0)mag='tous';
+  var allumes=jvEtat?jvEtat.reglages.filter(function(r){return r.agent==='jarvis'&&r.actif&&mags.indexOf(r.espace)>=0}).map(function(r){return r.espace}):[];
+  var coupe=jvEtat&&jvEtat.general&&jvEtat.general.tout_coupe, ici=mag==='tous'?allumes.length>0:allumes.indexOf(mag)>=0, marche=jvEtat&&!coupe&&ici;
+  var blocs=[h('section',{class:'hero'},[h('p',{class:'lab',text:'Jarvis'+(mag==='tous'?'':' · '+SOCS[mag])}),h('p',{class:'grand',text:'Pose ta question. Je réponds avec les vraies données du sas, lues à l\'instant.'}),
+    h('p',{class:'det',text:!jvEtat?'…':coupe?'Les agents sont coupés par le patron.':!ici?'Jarvis est éteint pour '+(mag==='tous'?'tes magasins':SOCS[mag])+'.':(jvReste==null?'Je ne vois que ce que tu as le droit de voir.':pl(jvReste,'question restante aujourd\'hui','questions restantes aujourd\'hui')+'.')})])];
+  var fm=filtreMag();if(fm)blocs.push(fm);
+  var fil=h('section',{class:'card jv'},[h('h2',{text:'La discussion'})]);
+  if(!jvFil.length)fil.appendChild(h('p',{class:'vide',text:'Exemples : « Qu\'est-ce qui est sous le seuil ? », « Combien de tâches restent à faire ? », « Quelle est la prime sur un hydrogel ? »'}));
+  jvFil.forEach(function(m){
+    if(m.role==='user'){fil.appendChild(h('p',{class:'jv-q',text:m.texte}));return}
+    var kids=[h('p',{class:'jv-r'+(m.erreur?' err':''),text:m.texte})];
+    if(m.sources&&m.sources.length)kids.push(h('p',{class:'jv-s',text:'Lu le '+jm(m.lu)+' dans : '+m.sources.map(function(s){return s.page+' ('+s.magasin+')'}).join(', ')+'.'}));
+    else if(!m.erreur)kids.push(h('p',{class:'jv-s',text:'Aucune page lue pour cette réponse.'}));
+    (m.taches||[]).forEach(function(t){
+      var peut=tout(pageTache(t.espace,'jour'));
+      kids.push(h('div',{class:'jv-a'},[h('p',{text:'Tâche préparée pour '+SOCS[t.espace]+' : « '+t.texte+' »'}),
+        t.faite?h('p',{class:'note2',text:'Tâche créée.'}):peut?h('button',{class:'btn',type:'button',text:'Créer cette tâche',onclick:function(){etat.taches.push({id:id(),t:t.texte,type:t.espace==='gcs'?'jour':'tache',esp:t.espace,imp:'normal',fait:false,date:AUJ,faitLe:''});t.faite=true;change()}}):h('p',{class:'note2',text:'Tu n\'as pas le droit de créer une tâche ici. Montre-la au gérant.'})]))});
+    fil.appendChild(h('div',{class:'jv-b'},kids));
+  });
+  if(jvAttend)fil.appendChild(h('p',{class:'load',text:'Jarvis lit le sas…'}));
+  blocs.push(fil);
+  var q=h('textarea',{class:'in',rows:'3',placeholder:marche?'Ta question':'Jarvis est éteint','aria-label':'Ta question à Jarvis',maxlength:'1000'});q.value=jvBrouillon;q.disabled=!marche||jvAttend;
+  q.addEventListener('input',function(){jvBrouillon=q.value});
+  var err=h('p',{class:'hint'});
+  function envoyer(ev){if(ev)ev.preventDefault();var t=q.value.trim();if(!t){err.textContent='Écris ta question.';return}if(jvAttend||!marche)return;
+    var avant=jvFil.filter(function(m){return !m.erreur}).slice(-6).map(function(m){return {role:m.role,texte:m.texte}});
+    jvFil.push({role:'user',texte:t});jvBrouillon='';jvAttend=true;rendre();
+    ctx.api.jarvis(t,mag==='tous'?null:mag,avant).then(function(r){jvFil.push({role:'assistant',texte:r.texte,sources:r.sources,taches:r.taches,lu:r.lu_le});jvReste=r.reste;jvAttend=false;if(vue==='jarvis')rendre()},
+      function(e){jvFil.push({role:'assistant',texte:e&&e.message||'Jarvis n\'a pas pu répondre.',erreur:true});jvAttend=false;if(vue==='jarvis')rendre()})}
+  blocs.push(h('form',{class:'card form',onsubmit:envoyer},[h('label',{},['Ta question',q]),h('button',{class:'btn',type:'submit',text:jvAttend?'Jarvis cherche…':'Demander à Jarvis'}),err,
+    h('p',{class:'note2',text:'Jarvis lit, il ne change rien. Il n\'a ni les noms des clients ni les numéros de téléphone.'}),
+    jvFil.length?h('button',{class:'btn sec',type:'button',text:'Effacer la discussion',onclick:function(){jvFil=[];rendre()}}):null]));
+  return blocs;
+}

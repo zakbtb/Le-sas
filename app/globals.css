@@ -529,3 +529,10 @@ video.scan{width:100%;max-height:46vh;border-radius:16px;background:#000;object-
 .inter[aria-pressed=false] b{opacity:.75}
 .lab2{font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.8;margin:6px 4px 0}
 .btn.danger{background:#fff;color:#B00020}
+/* Jarvis */
+.jv-q{align-self:flex-end;background:var(--accent);color:var(--sur);border-radius:18px 18px 4px 18px;padding:10px 14px;font-weight:500;margin:10px 0 6px auto;max-width:88%;width:fit-content;white-space:pre-wrap;overflow-wrap:anywhere}
+.jv-b{background:var(--trait);border-radius:18px 18px 18px 4px;padding:12px 14px;margin:6px 0 10px;max-width:96%}
+.jv-r{white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;line-height:1.45}
+.jv-r.err{font-weight:800}
+.jv-s{font-size:13px;opacity:.8;margin-top:8px}
+.jv-a{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.18);display:grid;gap:8px}
