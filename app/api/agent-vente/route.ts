@@ -30,7 +30,7 @@ export async function POST(req: Request) {
     ligne = feu.id
     const r = await conseiller(c)
     if (!r.texte || r.inconnus.length) {
-      await solder(ligne, MODELE_VENTE, r.entree, r.sortie, 'erreur', 'Conseil jeté : chiffre non vérifié (' + r.inconnus.join(', ') + ')')
+      await solder(ligne, MODELE_VENTE, r.entree, r.sortie, 'erreur', r.texte ? 'Conseil jeté : chiffre non vérifié (' + r.inconnus.join(', ') + ')' : 'Conseil jeté : réponse vide ou coupée')
       return non('Je n\'ai pas réussi à préparer un conseil sûr. Réessaie.', 502)
     }
     await solder(ligne, MODELE_VENTE, r.entree, r.sortie, 'ok', r.texte)

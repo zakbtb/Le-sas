@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { MODELES, cleIA, jourParis } from './agents-serveur'
 
 export const MODELE_VENTE = MODELES.leger
-const MAX_SORTIE = 300
+const MAX_SORTIE = 1200
 export const COUT_MAX_CONSEIL = (4000 * MODELE_VENTE.entree + MAX_SORTIE * MODELE_VENTE.sortie) / 1e6
 export const CONSEILS_PAR_JOUR = 3
 
@@ -63,10 +63,11 @@ export function verifie(texte: string, donnees: unknown) {
 export async function conseiller(c: Chiffres) {
   const client = new Anthropic({ apiKey: cleIA() })
   const r = await client.messages.create({
-    model: MODELE_VENTE.id, max_tokens: MAX_SORTIE,
+    model: MODELE_VENTE.id, max_tokens: MAX_SORTIE, output_config: { effort: 'low' },
     system: SYSTEME,
     messages: [{ role: 'user', content: 'Voici mes chiffres et les tarifs en place.\n' + JSON.stringify(c.donnees) + '\nDonne-moi un seul conseil.' }],
   })
-  const texte = r.content.filter((b): b is Anthropic.TextBlock => b.type === 'text').map((b) => b.text).join(' ').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim()
+  const coupe = r.stop_reason === 'max_tokens'
+  const texte = coupe ? '' : r.content.filter((b): b is Anthropic.TextBlock => b.type === 'text').map((b) => b.text).join(' ').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim()
   return { texte, entree: r.usage.input_tokens + (r.usage.cache_creation_input_tokens || 0) + (r.usage.cache_read_input_tokens || 0), sortie: r.usage.output_tokens, inconnus: verifie(texte, c.donnees) }
 }
