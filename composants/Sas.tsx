@@ -108,6 +108,14 @@ export default function Sas() {
           if (!r.ok) throw new Error(j.message || 'Jarvis n\'a pas pu répondre.')
           return j
         },
+        agentVente: async () => {
+          const { data } = await sb.auth.getSession()
+          const r = await fetch('/api/agent-vente', { method: 'POST', headers: { authorization: 'Bearer ' + (data.session?.access_token || '') } })
+          const j = await r.json().catch(() => ({}))
+          if (!r.ok) throw new Error(j.message || 'L\'Agent Vente n\'a pas pu répondre.')
+          return j
+        },
+        agentVenteDerniers: async () => { const { data } = await sb.from('agents_journal').select('cree_le, jour, profil_id, detail').eq('agent', 'vente').eq('statut', 'ok').order('cree_le', { ascending: false }).limit(6); return data || [] },
         agentsEtat: async () => { const { data } = await sb.from('agents_reglages').select('agent, espace, actif'); const g = await sb.from('agents_general').select('tout_coupe, questions_par_jour').eq('id', 1).maybeSingle(); return { reglages: data || [], general: g.data } },
         monMotDePasse: (password: string) => ok(sb.auth.updateUser({ password })),
         deconnexion: () => sb.auth.signOut(),

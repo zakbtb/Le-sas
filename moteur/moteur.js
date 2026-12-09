@@ -2624,6 +2624,33 @@ function pJarvis(){
   return blocs;
 }
 
+/* ---------- Agent Vente (GCS) : un conseil à la fois, dans la page Vendeur ---------- */
+var avEtat=null, avCharge=false, avDerniers=null, avAttend=false, avMsg='';
+function avLire(){ctx.api.agentVenteDerniers().then(function(l){avDerniers=l;if(vue==='gcs-vendeur')rendre()},function(){avDerniers=[];if(vue==='gcs-vendeur')rendre()})}
+function blocAgentVente(){
+  if(!avCharge){avCharge=true;ctx.api.agentsEtat().then(function(r){avEtat=r;if(vue==='gcs-vendeur')rendre()},function(){avEtat={reglages:[],general:null};if(vue==='gcs-vendeur')rendre()});avLire()}
+  if(!avEtat||!avDerniers)return null;
+  var allume=avEtat.reglages.some(function(r){return r.agent==='vente'&&r.espace==='gcs'&&r.actif}), coupe=avEtat.general&&avEtat.general.tout_coupe, chef=tout('gcs-vendeur');
+  if(chef){
+    if(!allume&&!avDerniers.length)return null;
+    return h('section',{class:'card'},[h('h2',{text:'Conseils de l\'Agent Vente'}),h('p',{class:'note2',text:allume&&!coupe?'L\'agent donne un conseil au vendeur quand il le demande. Il ne change ni prix ni prime.':'L\'agent est éteint.'})].concat(
+      avDerniers.length?avDerniers.map(function(l){var p=ctx.equipeTous().filter(function(x){return x.id===l.profil_id})[0];return h('div',{class:'fac'},[h('div',{class:'hd'},[h('div',{class:'mo'},[(p?p.nom:'Vendeur')+' · '+jm(l.jour),h('small',{text:l.detail||''})])])])}):[h('p',{class:'vide',text:'Aucun conseil donné pour l\'instant.'})]));
+  }
+  if(!allume||coupe)return null;
+  var dernier=avDerniers.filter(function(l){return l.profil_id===ctx.profil.id})[0];
+  var kids=[h('h2',{text:'Le conseil de l\'agent'})];
+  if(avAttend)kids.push(h('p',{class:'load',text:'L\'agent regarde tes ventes…'}));
+  else if(avMsg)kids.push(h('p',{class:'grand',text:avMsg}));
+  else if(dernier)kids.push(h('p',{class:'grand',text:dernier.detail}),h('p',{class:'note2',text:'Conseil du '+jm(dernier.jour)+'.'}));
+  else kids.push(h('p',{class:'vide',text:'Demande un conseil : l\'agent regarde tes ventes des 4 dernières semaines.'}));
+  kids.push(h('button',{class:'btn libre',type:'button',text:avAttend?'Un instant…':(dernier?'Un autre conseil':'Demander un conseil'),disabled:avAttend,onclick:function(){if(avAttend)return;avAttend=true;avMsg='';rendre();
+    ctx.api.agentVente().then(function(r){avAttend=false;avMsg=r.vide?r.texte:'';if(r.vide){if(vue==='gcs-vendeur')rendre()}else avLire()},function(e){avAttend=false;avMsg=e&&e.message||'L\'agent n\'a pas pu répondre.';if(vue==='gcs-vendeur')rendre()})}}));
+  kids.push(h('p',{class:'note2',text:'C\'est un conseil. C\'est toi qui décides. Les prix et les primes viennent de la page Tarifs.'}));
+  return h('section',{class:'card libre'},kids);
+}
+var pVendeur0=pVendeur;
+pVendeur=function(){var blocs=pVendeur0(), b=blocAgentVente();if(b)blocs.splice(1,0,b);return blocs};
+
 /* ---------- téléphones de GCS : tous les téléphones de la table, par pile, reliés au stock ---------- */
 TABLES.telephones='un téléphone';TABLES.telephones_achats='le prix d\'achat d\'un téléphone';
 var PILES=[['vendre','À vendre'],['reparer','Clients à réparer'],['rendre','Clients à rendre'],['diagnostic','À diagnostiquer'],['pieces','Pour pièces'],['depot','Dépôt']];
