@@ -2747,6 +2747,68 @@ function pTelephones(){
   return blocs;
 }
 
+/* ---------- le stock dans le prévisionnel : théorique, et ce qu'on possède vraiment ---------- */
+var MAGS_STOCK=['gcs','marche','martin'];
+function valStock(e){
+  var r={theo:0,poss:0,cout:0,marge:0,lignes:0,sansQte:0,sansPv:0,sansPa:0,tel:0,telBloq:0,bloq:0};
+  ARTS(e).forEach(function(a){
+    r.lignes++;var q=nb(a.stock);
+    if(vide(a.stock)||!(q>0)){r.sansQte++;return}
+    var pv=nb(a.pv), pa=nb(a.pa);
+    if(pv>0){r.theo+=q*pv;r.poss+=q*pv}else r.sansPv++;
+    if(pa>0){r.cout+=q*pa;if(pv>0)r.marge+=q*(pv-pa)}else r.sansPa++;
+  });
+  if(e==='gcs')telStock().forEach(function(t){
+    r.tel++;var pv=nb(t.pv), pa=nb(t.pa);
+    if(!(pv>0)){r.sansPv++;return}
+    r.theo+=pv;if(t.icloud==='bloqué'){r.telBloq++;r.bloq+=pv}else r.poss+=pv;
+    if(pa>0){r.cout+=pa;r.marge+=pv-pa}else r.sansPa++;
+  });
+  r.vide=!(r.theo>0)&&!(r.cout>0);
+  return r;
+}
+function manqueStock(e,r){
+  var m=[];
+  if(r.sansQte)m.push(pl(r.sansQte,'article sans quantité','articles sans quantité'));
+  if(r.sansPv)m.push(pl(r.sansPv,'prix de vente à remplir','prix de vente à remplir'));
+  if(r.sansPa)m.push(pl(r.sansPa,'prix d\'achat à remplir','prix d\'achat à remplir'));
+  return m;
+}
+function blocStockPrev(){
+  var eu=function(v){return eur(Math.round(v))}, T={theo:0,poss:0,cout:0,marge:0}, kids=[h('h2',{text:'Ce que vaut ton stock'}),
+    h('p',{class:'note2',text:'Théorique : tout le stock vendu au prix de vente. Ce qu\'on possède vraiment : seulement ce qui est compté et vendable aujourd\'hui. Les chiffres viennent des pages Stock, Produits, Inventaire et Téléphones : tu changes une quantité ou un prix là-bas, ça change ici.'})];
+  var g=h('div',{class:'pv pv3'},[h('span',{class:'pv-h',text:'Théorique'}),h('span',{class:'pv-h',text:'Possédé'}),h('span',{class:'pv-h',text:'A coûté'})]);
+  MAGS_STOCK.forEach(function(e){
+    var r=valStock(e), m=manqueStock(e,r);T.theo+=r.theo;T.poss+=r.poss;T.cout+=r.cout;T.marge+=r.marge;
+    g.appendChild(h('span',{class:'pv-l',text:NOMS[e]+(r.telBloq?' · '+pl(r.telBloq,'téléphone bloqué iCloud','téléphones bloqués iCloud')+' ('+eu(r.bloq)+')':'')+(m.length?' · '+m.join(', '):'')}));
+    [r.theo,r.poss,r.cout].forEach(function(v){g.appendChild(h('span',{class:'pv-v',text:v>0?eu(v):'à remplir'}))});
+  });
+  g.appendChild(h('span',{class:'pv-l pv-r',text:'Total des trois magasins'}));
+  [T.theo,T.poss,T.cout].forEach(function(v){g.appendChild(h('span',{class:'pv-v',text:v>0?eu(v):'à remplir'}))});
+  kids.push(g);
+  kids.push(h('p',{class:'g-tip',text:T.marge>0?'Marge possible sur ce qui a un prix d\'achat et un prix de vente : '+eu(T.marge)+'. C\'est de l\'argent en une fois, pas un revenu par mois.':'La marge du stock ne peut pas être calculée : il manque des prix d\'achat ou des quantités.'}));
+  kids.push(h('div',{class:'g2'},MAGS_STOCK.map(function(e){var v=e==='marche'?'marche-inventaire':e+'-stock';return permis(v)?h('button',{class:'btn sec',type:'button',text:(e==='marche'?'Inventaire · ':'Stock · ')+NOMS[e],onclick:function(){aller(v)}}):null})));
+  return h('section',{class:'card'},kids);
+}
+var pPrev0=pPrev;
+pPrev=function(){var blocs=pPrev0();blocs.splice(Math.min(2,blocs.length),0,blocStockPrev());return blocs};
+
+/* la même valeur, rappelée dans la page Stock */
+var pStockSoc1=pStockSoc;
+pStockSoc=function(e){
+  e=e||vue.split('-')[0];
+  var blocs=pStockSoc1(e), r=valStock(e), eu=function(v){return eur(Math.round(v))};
+  if(!r.vide){
+    var m=manqueStock(e,r), voitPa=ecritParam(e);
+    blocs.splice(1,0,h('section',{class:'card'},[h('h2',{text:'Ce que vaut le stock'}),h('div',{class:'stats'},[
+      h('div',{class:'stat'},[h('p',{class:'s-l',text:'Théorique'}),h('p',{class:'s-v',text:eu(r.theo)}),h('p',{class:'s-s',text:'tout vendu'})]),
+      h('div',{class:'stat'},[h('p',{class:'s-l',text:'Possédé'}),h('p',{class:'s-v',text:eu(r.poss)}),h('p',{class:'s-s',text:'vendable aujourd\'hui'})]),
+      voitPa&&r.cout>0?h('div',{class:'stat'},[h('p',{class:'s-l',text:'A coûté'}),h('p',{class:'s-v',text:eu(r.cout)}),h('p',{class:'s-s',text:'prix d\'achat connus'})]):null])].concat(
+      m.length?[h('p',{class:'note2',text:'Il manque : '+m.join(', ')+'.'})]:[]).concat(permis('previsions')?[h('button',{class:'btn sec',type:'button',text:'Voir dans le prévisionnel',onclick:function(){aller('previsions')}})]:[])));
+  }
+  return blocs;
+};
+
 rendre();
 return {rendre:rendre,remplacer:function(e,g){etat=e;GRAINE=g;rendre()},enSaisie:enSaisie,statut:statut,vue:function(){return vue}};
 }
