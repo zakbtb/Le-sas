@@ -1,7 +1,7 @@
 # Suite des retouches du moteur : Paramètres, Stock, Inventaire. Lu par porter.py (rep et s viennent de lui).
 rep("'gcs-stock':pStock,'gcs-tarifs':pTarifs,", "'gcs-stock':pStockSoc,'gcs-tarifs':pTarifs,")
 rep("    tuile({vers:'gcs-stock',nom:'Stock',texte:'Catalogue de 698 articles prêt pour Tilko, à compléter.',tag:'En cours'}),\n    tuileTarifs()\n  ])];",
-    "    tuileStock('gcs'),\n    tuileTarifs(),\n    tuileInv('gcs'),\n    tuileParam('gcs')\n  ])];")
+    "    tuileStock('gcs'),\n    tuileTel(),\n    tuileTarifs(),\n    tuileInv('gcs'),\n    tuileParam('gcs')\n  ])];")
 rep("    tuile({vers:'marche-boutique',nom:'Boutique',", "    tuileInv('marche'),\n    tuileParam('marche'),\n    tuile({vers:'marche-boutique',nom:'Boutique',")
 rep("    tuile({vers:'martin',nom:'Stock et commandes',texte:'À construire ensemble.',tag:'À brancher'})", "    tuileStock('martin'),\n    tuileInv('martin'),\n    tuileParam('martin')")
 rep("v==='perso-vehicules'||", "v==='perso-vehicules'||v==='martin-stock'||/^(gcs|marche|martin)-(parametres|inventaire)$/.test(v)||")
@@ -37,3 +37,8 @@ rep("{equipe:'Équipe et droits',journal:'Journal',compte:'Mon compte',agents:'A
 
 # Prévisionnel : « Si je fais tout » devient « Haut » partout
 s = s.replace("text:'Si je fais tout'", "text:'Haut'")
+
+# Page Téléphones de GCS
+rep("'gcs-stock':pStockSoc,'gcs-tarifs':pTarifs,", "'gcs-stock':pStockSoc,'gcs-telephones':pTelephones,'gcs-tarifs':pTarifs,")
+rep("/^gcs-(jour|fond|appels|stats|stock|atelier|tarifs)$/.test(v)", "/^gcs-(jour|fond|appels|stats|stock|atelier|tarifs|telephones)$/.test(v)")
+rep("'gcs-stock':'Stock','gcs-tarifs':'Tarifs','gcs-parametres'", "'gcs-stock':'Stock','gcs-telephones':'Téléphones','gcs-tarifs':'Tarifs','gcs-parametres'")
